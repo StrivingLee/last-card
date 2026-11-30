@@ -94,7 +94,7 @@ for (let n = 2; n <= 6; n++) {
   for (const l of ['fr', 'zh']) assert.deepStrictEqual(shape(L[l]), en, l + ' has the same keys and types as en');
   const events = [...src.matchAll(/log\(state, '(\w+)'/g)].map(m => m[1]);
   assert(events.length >= 10, 'found engine events');
-  const sample = { name: 'X', card: 'Y', color: 'Z', n: 2 };
+  const sample = { name: 'X', name2: 'W', card: 'Y', color: 'Z', n: 2 };
   for (const l of ['en', 'fr', 'zh']) {
     for (const ev of events) assert.strictEqual(typeof L[l].log[ev], 'function', l + ' log.' + ev);
     for (const [k, v] of Object.entries(L[l])) {

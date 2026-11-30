@@ -264,14 +264,57 @@
 </div>
 
 <script id="engine">
-/* Last Card — rules engine. No DOM; runs in the browser (window.LastCard) and in Node (module.exports). */
+/* Last Card — rules engine. No DOM; runs in the browser (window.LastCard) and in Node. */
 (function (root) {
   'use strict';
 
   var COLORS = ['sun', 'leaf', 'wave', 'ember'];
   var COLOR_NAMES = { sun: 'Sun', leaf: 'Leaf', wave: 'Plum', ember: 'Rose' };
-  var HAND_SIZE = 7;
   var DECK_SIZE = 108;
+
+  // ---------- rules ----------
+  // Every option with its allowed values; the first value is the Classic default.
+  var RULE_OPTIONS = {
+    stack: ['off', 'same', 'mixed'],          // stack draw cards onto a pending draw
+    deflect: [false, true],                   // with stacking: Skip passes a stack on, Reverse sends it back
+    wild4: ['restricted', 'anytime', 'challenge'],
+    drawMode: ['one', 'untilPlayable'],
+    drawnPlay: ['optional', 'forced', 'never'], // what may happen to a playable drawn card
+    mustPlay: [false, true],                  // no drawing on purpose while holding a playable card
+    finish: ['any', 'noWild', 'noAction'],    // which cards may be your last card
+    sevenZero: [false, true],                 // 7 swaps hands with a chosen player, 0 passes all hands on
+    multiples: [false, true],                 // play several cards of the same number in one turn
+    rev2: ['skip', 'reverse'],                // Reverse with two players
+    opening: ['apply', 'number'],             // opening card's effect applies / redraw until a number
+    handSize: [7, 5, 10],
+    target: [0, 200, 500],                    // 0 = single rounds, else first to N points wins the match
+    callRule: [true, false]                   // "Last card!" call, 2-card penalty
+  };
+  var PRESETS = {
+    classic: {},
+    tournament: { wild4: 'challenge', target: 500 },
+    party: { stack: 'mixed', deflect: true, drawMode: 'untilPlayable', finish: 'noAction', sevenZero: true, multiples: true },
+    chaos: { stack: 'mixed', deflect: true, wild4: 'anytime', drawMode: 'untilPlayable', drawnPlay: 'forced', mustPlay: true,
+      finish: 'noWild', sevenZero: true, multiples: true, handSize: 10 }
+  };
+  /** Fill in defaults and drop anything invalid (saved settings may be old or edited by hand). */
+  function normalizeRules(r) {
+    var out = {};
+    r = r || {};
+    for (var k in RULE_OPTIONS) out[k] = RULE_OPTIONS[k].indexOf(r[k]) >= 0 ? r[k] : RULE_OPTIONS[k][0];
+    if (out.stack === 'off') out.deflect = false;
+    return out;
+  }
+  function presetRules(name) { return normalizeRules(PRESETS[name] || {}); }
+  function matchPreset(r) {
+    r = normalizeRules(r);
+    for (var name in PRESETS) {
+      var p = presetRules(name), same = true;
+      for (var k in RULE_OPTIONS) if (p[k] !== r[k]) same = false;
+      if (same) return name;
+    }
+    return null;
+  }
 
   // ---------- randomness (seeded, so games can be replayed in tests) ----------
   function rand(state) {
@@ -304,6 +347,9 @@
     }
     return deck;
   }
+  function isWild(card) { return card.kind === 'wild' || card.kind === 'wild4'; }
+  function cardPoints(c) { return c.kind === 'num' ? c.value : isWild(c) ? 50 : 20; }
+  function handPoints(hand) { return hand.reduce(function (s, c) { return s + cardPoints(c); }, 0); }
 
   function describe(card) {
     if (card.kind === 'wild') return 'Wild';
@@ -330,7 +376,10 @@
     state.current = nextIdx(state, state.current, steps);
     state.phase = 'play';
     state.drawnCardId = null;
+    state.chainValue = null;
     state.turn++;
+    // Stalemate: nobody can play or draw for two full rounds (possible with strict finishing rules).
+    if (state.idle >= state.players.length * 2) endRound(state, null);
   }
   function refill(state) {
     if (state.discard.length <= 1) return false;
@@ -355,31 +404,52 @@
     return state.draw.length + state.discard.length +
       state.players.reduce(function (s, p) { return s + p.hand.length; }, 0);
   }
+  /** winner = index who went out, or null for a stalemate (fewest points wins). */
+  function endRound(state, winner) {
+    if (winner == null) {
+      var best = 0;
+      state.players.forEach(function (pl, i) { if (handPoints(pl.hand) < handPoints(state.players[best].hand)) best = i; });
+      winner = best;
+      state.endReason = 'stalemate';
+      log(state, 'stalemate', { p: winner });
+    } else {
+      state.endReason = 'out';
+      log(state, 'won', { p: winner });
+    }
+    state.phase = 'over';
+    state.winner = winner;
+    state.pending = null;
+    state.drawnCardId = null;
+    state.chainValue = null;
+    state.roundPoints = state.players.reduce(function (s, pl, i) { return i === winner ? s : s + handPoints(pl.hand); }, 0);
+  }
 
   // ---------- setup ----------
   /**
    * specs: [{name, isBot}], at least 2.
-   * opts: {seed, callRule (bool, default true)}
+   * opts: {seed, rules, callRule (legacy)}
    */
   function newGame(specs, opts) {
     opts = opts || {};
     if (!specs || specs.length < 2) throw new Error('Need at least 2 players');
+    var rules = normalizeRules(opts.rules || (opts.callRule === false ? { callRule: false } : {}));
     var state = {
       players: specs.map(function (s) { return { name: s.name, isBot: !!s.isBot, hand: [] }; }),
       draw: [], discard: [], current: 0, direction: 1, activeColor: null,
-      phase: 'play', drawnCardId: null, winner: null, log: [], turn: 0, reshuffles: 0,
+      phase: 'play', drawnCardId: null, chainValue: null, pending: null, winner: null, endReason: null, roundPoints: 0,
+      log: [], turn: 0, reshuffles: 0, idle: 0,
       seed: (opts.seed == null ? Math.floor(Math.random() * 4294967296) : opts.seed) >>> 0,
-      callRule: opts.callRule !== false,
+      rules: rules, callRule: rules.callRule,
       lastEvent: null
     };
     state.draw = shuffle(state, buildDeck());
-    for (var r = 0; r < HAND_SIZE; r++) for (var p = 0; p < state.players.length; p++) drawCards(state, p, 1);
+    for (var r = 0; r < rules.handSize; r++) for (var p = 0; p < state.players.length; p++) drawCards(state, p, 1);
 
-    // Opening card: a Wild +4 goes back into the pile.
+    // Opening card: a Wild +4 (or, under the "number" rule, any non-number) goes back into the pile.
     var first;
     for (;;) {
       first = state.draw.pop();
-      if (first.kind !== 'wild4') break;
+      if (first.kind !== 'wild4' && !(rules.opening === 'number' && first.kind !== 'num')) break;
       state.draw.push(first);
       shuffle(state, state.draw);
     }
@@ -405,14 +475,34 @@
     return state;
   }
 
-  // ---------- rules ----------
+  // ---------- what may be played ----------
+  function finishAllows(rules, card) {
+    if (rules.finish === 'noWild') return !isWild(card);
+    if (rules.finish === 'noAction') return card.kind === 'num';
+    return true;
+  }
+  function canStack(state, card) {
+    var r = state.rules, pd = state.pending;
+    if (r.stack === 'off') return false;
+    if (r.stack === 'same') return card.kind === pd.kind;
+    // mixed: +4 on anything; +2 on a +2, or on a +4 when it matches the colour that was called
+    if (card.kind === 'wild4') return true;
+    return card.kind === 'draw2' && (pd.kind === 'draw2' || card.color === state.activeColor);
+  }
   function canPlay(state, p, card) {
-    if (state.phase === 'over') return false;
+    if (state.phase === 'over' || p !== state.current) return false;
+    var hand = state.players[p].hand, r = state.rules;
+    if (hand.length === 1 && !finishAllows(r, card)) return false;
+    if (state.phase === 'chain') return card.kind === 'num' && card.value === state.chainValue;
     if (state.phase === 'drawn' && card.id !== state.drawnCardId) return false;
+    if (state.pending) {
+      if (canStack(state, card)) return true;
+      return r.deflect && (card.kind === 'skip' || card.kind === 'rev') && card.color === state.activeColor;
+    }
     if (card.kind === 'wild') return true;
     if (card.kind === 'wild4') {
-      // Only when you hold nothing of the active colour (no challenge needed).
-      return !state.players[p].hand.some(function (c) { return c.color === state.activeColor; });
+      if (r.wild4 !== 'restricted') return true;
+      return !hand.some(function (c) { return c.color === state.activeColor; });
     }
     if (card.color === state.activeColor) return true;
     var t = top(state);
@@ -421,37 +511,74 @@
   function playableCards(state, p) {
     return state.players[p].hand.filter(function (c) { return canPlay(state, p, c); });
   }
+  function needsTarget(state, p, card) {
+    return state.rules.sevenZero && card.kind === 'num' && card.value === 7 && state.players[p].hand.length > 1;
+  }
+  function canChallenge(state) {
+    var pd = state.pending;
+    return !!pd && state.rules.wild4 === 'challenge' && pd.kind === 'wild4' && pd.single;
+  }
+
+  /** Every legal move for player p right now. Play moves carry needsColor / needsTarget for the caller to fill. */
+  function legalMoves(state, p) {
+    if (state.phase === 'over' || p !== state.current) return [];
+    var hand = state.players[p].hand;
+    var plays = playableCards(state, p).map(function (c) {
+      return { type: 'play', cardId: c.id, needsColor: isWild(c) && hand.length > 1, needsTarget: needsTarget(state, p, c) };
+    });
+    var moves = plays.slice();
+    if (state.phase === 'chain') moves.push({ type: 'endChain' });
+    else if (state.phase === 'drawn') { if (state.rules.drawnPlay === 'optional' || !plays.length) moves.push({ type: 'pass' }); }
+    else if (state.pending) {
+      moves.push({ type: 'take' });
+      if (canChallenge(state)) moves.push({ type: 'challenge' });
+    } else if (!(state.rules.mustPlay && plays.length)) moves.push({ type: 'draw' });
+    return moves;
+  }
 
   function fail(msg) { return { ok: false, error: msg }; }
 
-  /** Play a card. color is required for a wild unless it is your last card. called = said "Last card!". */
-  function play(state, p, cardId, color, called) {
+  // ---------- moves ----------
+  /** Play a card. color: needed for a wild unless it is your last card. called: said "Last card!". target: player to swap with on a 7. */
+  function play(state, p, cardId, color, called, target) {
     if (state.phase === 'over') return fail('Game is over');
     if (p !== state.current) return fail('Not your turn');
-    var hand = state.players[p].hand;
+    var hand = state.players[p].hand, r = state.rules;
     var idx = -1;
     for (var i = 0; i < hand.length; i++) if (hand[i].id === cardId) idx = i;
     if (idx < 0) return fail('Card not in hand');
     var card = hand[idx];
     if (!canPlay(state, p, card)) return fail('Card cannot be played');
-    var isWild = card.kind === 'wild' || card.kind === 'wild4';
-    if (isWild && hand.length > 1 && COLORS.indexOf(color) < 0) return fail('Choose a colour');
+    var wild = isWild(card);
+    if (wild && hand.length > 1 && COLORS.indexOf(color) < 0) return fail('Choose a colour');
+    var swap = needsTarget(state, p, card);
+    if (swap && (typeof target !== 'number' || target === p || target < 0 || target >= state.players.length)) return fail('Choose a player');
+    var hadColour = hand.some(function (c) { return c.color === state.activeColor; });
+    var prev = state.pending;
 
     hand.splice(idx, 1);
     state.discard.push(card);
-    state.activeColor = isWild ? (color || state.activeColor) : card.color;
-    log(state, 'played', { p: p, card: card, color: isWild ? color : null });
+    state.activeColor = wild ? (color || state.activeColor) : card.color;
+    state.idle = 0;
+    log(state, 'played', { p: p, card: card, color: wild ? color : null });
     state.lastEvent = { type: 'play', player: p, card: card };
 
     if (hand.length === 0) {
-      state.phase = 'over';
-      state.winner = p;
-      state.drawnCardId = null;
-      log(state, 'won', { p: p });
+      // Going out on a draw card: the next player still draws (it counts for points).
+      if (prev && (card.kind === 'skip' || card.kind === 'rev')) {
+        if (card.kind === 'rev') state.direction *= -1;
+        var w = nextIdx(state, p, 1);
+        log(state, 'drawsSkipped', { p: w, n: drawCards(state, w, prev.n).length });
+      } else if (card.kind === 'draw2' || card.kind === 'wild4') {
+        var v = nextIdx(state, p, 1), owed = (prev ? prev.n : 0) + (card.kind === 'draw2' ? 2 : 4);
+        log(state, 'drawsSkipped', { p: v, n: drawCards(state, v, owed).length });
+      }
+      endRound(state, p);
       return { ok: true };
     }
+    var out = false;
     if (hand.length === 1) {
-      if (!state.callRule || called) log(state, 'called', { p: p });
+      if (!r.callRule || called) log(state, 'called', { p: p });
       else {
         drawCards(state, p, 2);
         log(state, 'forgot', { p: p });
@@ -459,87 +586,188 @@
       }
     }
 
+    // More of the same number this turn?
+    if (!out && r.multiples && card.kind === 'num' && !(r.sevenZero && (card.value === 7 || card.value === 0)) &&
+        hand.some(function (c) { return c.kind === 'num' && c.value === card.value; })) {
+      state.phase = 'chain';
+      state.chainValue = card.value;
+      state.drawnCardId = null;
+      return { ok: true };
+    }
+
     var n = state.players.length, victim;
     switch (card.kind) {
       case 'skip':
-        log(state, 'skipped', { p: nextIdx(state, p, 1) });
-        advance(state, 2); break;
+        if (prev) { log(state, 'deflected', { p: nextIdx(state, p, 1), n: prev.n }); advance(state, 1); }
+        else { log(state, 'skipped', { p: nextIdx(state, p, 1) }); advance(state, 2); }
+        break;
       case 'rev':
-        if (n === 2) { log(state, 'skipped', { p: nextIdx(state, p, 1) }); advance(state, 2); }
+        if (prev) { state.direction *= -1; log(state, 'bounced', { p: nextIdx(state, p, 1), n: prev.n }); advance(state, 1); }
+        else if (n === 2 && r.rev2 === 'skip') { log(state, 'skipped', { p: nextIdx(state, p, 1) }); advance(state, 2); }
         else { state.direction *= -1; log(state, 'reversed'); advance(state, 1); }
         break;
       case 'draw2':
       case 'wild4':
-        victim = nextIdx(state, p, 1);
         var k = card.kind === 'draw2' ? 2 : 4;
-        var got = drawCards(state, victim, k).length;
-        log(state, 'drawsSkipped', { p: victim, n: got });
-        advance(state, 2); break;
+        victim = nextIdx(state, p, 1);
+        if (r.stack !== 'off' || (card.kind === 'wild4' && r.wild4 === 'challenge')) {
+          state.pending = { n: (prev ? prev.n : 0) + k, kind: card.kind, single: !prev, by: p,
+            illegal: card.kind === 'wild4' && hadColour };
+          log(state, 'mustDraw', { p: victim, n: state.pending.n });
+          advance(state, 1);
+        } else {
+          var got = drawCards(state, victim, k).length;
+          log(state, 'drawsSkipped', { p: victim, n: got });
+          advance(state, 2);
+        }
+        break;
       default:
+        if (!out && r.sevenZero && card.value === 7) {
+          var mine = state.players[p].hand;
+          state.players[p].hand = state.players[target].hand;
+          state.players[target].hand = mine;
+          log(state, 'swapped', { p: p, q: target });
+        } else if (!out && r.sevenZero && card.value === 0) {
+          var hands = state.players.map(function (pl) { return pl.hand; });
+          state.players.forEach(function (pl, i) { pl.hand = hands[nextIdx(state, i, -1)]; });
+          log(state, 'rotated');
+        }
         advance(state, 1);
     }
     return { ok: true };
   }
 
-  /** Draw one card. If it can be played, the player may play it (phase 'drawn') or pass. */
+  /** Draw (one card, or until one fits). A playable drawn card may/must/can't be played depending on the rules. */
   function draw(state, p) {
-    if (state.phase !== 'play') return fail('Cannot draw now');
+    if (state.phase !== 'play' || state.pending) return fail('Cannot draw now');
     if (p !== state.current) return fail('Not your turn');
-    var got = drawCards(state, p, 1);
-    state.lastEvent = { type: 'draw', player: p };
+    var r = state.rules;
+    if (r.mustPlay && playableCards(state, p).length) return fail('You must play a card');
+    var got = [], c = null;
+    for (;;) {
+      var one = drawCards(state, p, 1);
+      if (!one.length) break;
+      c = one[0]; got.push(c);
+      if (r.drawMode !== 'untilPlayable' || canPlay(state, p, c)) break;
+    }
+    state.lastEvent = { type: 'draw', player: p, cards: got };
     if (!got.length) {
       log(state, 'noCards', { p: p });
+      state.idle++;
       advance(state, 1);
-      return { ok: true, card: null, playable: false };
+      return { ok: true, card: null, cards: got, playable: false };
     }
-    var c = got[0];
-    if (canPlay(state, p, c)) {
+    state.idle = 0;
+    if (canPlay(state, p, c) && r.drawnPlay !== 'never') {
       state.phase = 'drawn';
       state.drawnCardId = c.id;
-      log(state, 'drew', { p: p });
-      return { ok: true, card: c, playable: true };
+      log(state, got.length > 1 ? 'drewMany' : 'drew', { p: p, n: got.length });
+      return { ok: true, card: c, cards: got, playable: true };
     }
-    log(state, 'drewPass', { p: p });
+    log(state, got.length > 1 ? 'drewManyPass' : 'drewPass', { p: p, n: got.length });
     advance(state, 1);
-    return { ok: true, card: c, playable: false };
+    return { ok: true, card: c, cards: got, playable: false };
   }
 
   /** Keep the drawn card and end the turn. */
   function pass(state, p) {
     if (state.phase !== 'drawn') return fail('Nothing to pass');
     if (p !== state.current) return fail('Not your turn');
+    if (state.rules.drawnPlay === 'forced' && playableCards(state, p).length) return fail('You must play the drawn card');
     log(state, 'keeps', { p: p });
     state.lastEvent = { type: 'pass', player: p };
     advance(state, 1);
     return { ok: true };
   }
 
-  // ---------- bots ----------
+  /** Take the whole pending draw stack; the turn ends. */
+  function take(state, p) {
+    if (!state.pending || state.phase !== 'play') return fail('Nothing to take');
+    if (p !== state.current) return fail('Not your turn');
+    var got = drawCards(state, p, state.pending.n);
+    state.lastEvent = { type: 'take', player: p, cards: got };
+    log(state, 'drawsSkipped', { p: p, n: got.length });
+    state.pending = null;
+    state.idle = 0;
+    advance(state, 1);
+    return { ok: true, cards: got };
+  }
+
+  /** Challenge a single Wild +4. Guilty: its player draws 4 and you play on. Innocent: you draw 6 and lose your turn. */
+  function challenge(state, p) {
+    if (!canChallenge(state) || state.phase !== 'play') return fail('Cannot challenge');
+    if (p !== state.current) return fail('Not your turn');
+    var pd = state.pending;
+    state.pending = null;
+    state.lastEvent = { type: 'challenge', player: p, by: pd.by, guilty: pd.illegal };
+    if (pd.illegal) {
+      drawCards(state, pd.by, 4);
+      log(state, 'challengeWon', { p: p, q: pd.by });
+      return { ok: true, guilty: true };
+    }
+    var got = drawCards(state, p, 6);
+    state.lastEvent.cards = got;
+    log(state, 'challengeLost', { p: p, q: pd.by, n: got.length });
+    advance(state, 1);
+    return { ok: true, guilty: false, cards: got };
+  }
+
+  /** Stop playing more of the same number. */
+  function endChain(state, p) {
+    if (state.phase !== 'chain') return fail('Nothing to end');
+    if (p !== state.current) return fail('Not your turn');
+    advance(state, 1);
+    return { ok: true };
+  }
+
+  // ---------- bots (use only public information: own hand, card counts, the table) ----------
   function bestColor(state, hand, excludeId) {
     var counts = { sun: 0, leaf: 0, wave: 0, ember: 0 }, any = false;
     hand.forEach(function (c) { if (c.color && c.id !== excludeId) { counts[c.color]++; any = true; } });
     if (!any) return COLORS[Math.floor(rand(state) * 4)];
     return COLORS.reduce(function (a, b) { return counts[b] > counts[a] ? b : a; });
   }
+  function swapTarget(state, p) {
+    var best = -1;
+    state.players.forEach(function (pl, i) {
+      if (i !== p && (best < 0 || pl.hand.length < state.players[best].hand.length)) best = i;
+    });
+    return best;
+  }
 
-  /** Returns {type:'play', cardId, color, called} | {type:'draw'} | {type:'pass'} */
+  /** Returns a move for applyMove. */
   function botMove(state, p) {
-    var hand = state.players[p].hand;
+    var hand = state.players[p].hand, r = state.rules;
     var called = rand(state) > 0.1; // bots occasionally forget, like people do
+    function playMove(c) {
+      return { type: 'play', cardId: c.id, color: isWild(c) ? bestColor(state, hand, c.id) : null, called: called,
+        target: needsTarget(state, p, c) ? swapTarget(state, p) : undefined };
+    }
     if (state.phase === 'drawn') {
       var dc = hand.filter(function (c) { return c.id === state.drawnCardId; })[0];
-      var wild = dc.kind === 'wild' || dc.kind === 'wild4';
       // Hold a drawn wild unless it ends things soon.
-      if (wild && hand.length > 3 && rand(state) < 0.5) return { type: 'pass' };
-      return { type: 'play', cardId: dc.id, color: wild ? bestColor(state, hand, dc.id) : null, called: called };
+      if (r.drawnPlay === 'optional' && isWild(dc) && hand.length > 3 && rand(state) < 0.5) return { type: 'pass' };
+      return playMove(dc);
     }
     var options = playableCards(state, p);
+    if (state.phase === 'chain') return options.length ? playMove(options[0]) : { type: 'endChain' };
+    if (state.pending) {
+      if (options.length) {
+        // Prefer passing a stack on with the cheapest card; keep +4s if possible.
+        options.sort(function (a, b) { return (a.kind === 'wild4') - (b.kind === 'wild4'); });
+        return playMove(options[0]);
+      }
+      // Challenge on public information only: a big hand is more likely to have held the colour.
+      if (canChallenge(state) && state.players[state.pending.by].hand.length >= 4 && rand(state) < 0.5) return { type: 'challenge' };
+      return { type: 'take' };
+    }
     if (!options.length) return { type: 'draw' };
 
     var next = state.players[nextIdx(state, p, 1)];
     var threat = next.hand.length <= 2;
     var counts = {};
     hand.forEach(function (c) { if (c.color) counts[c.color] = (counts[c.color] || 0) + 1; });
+    var hadColour = hand.some(function (c) { return c.color === state.activeColor; });
 
     var best = null, bestScore = -Infinity;
     options.forEach(function (c) {
@@ -551,25 +779,34 @@
       if (threat && (c.kind === 'skip' || c.kind === 'draw2' || c.kind === 'wild4' || c.kind === 'rev')) s += 40;
       if (c.color) s += (counts[c.color] || 0) * 2;
       if (c.color && c.color !== state.activeColor) s -= 3; // changing colour by number is a mild cost
+      if (c.kind === 'wild4' && hadColour && r.wild4 === 'challenge') s -= 30; // bluffing risks a challenge
+      if (r.sevenZero && c.kind === 'num' && c.value === 7) s += state.players[swapTarget(state, p)].hand.length < hand.length - 1 ? 25 : -15;
       s += rand(state) * 1.5;
       if (s > bestScore) { bestScore = s; best = c; }
     });
-    var isWild = best.kind === 'wild' || best.kind === 'wild4';
-    return { type: 'play', cardId: best.id, color: isWild ? bestColor(state, hand, best.id) : null, called: called };
+    return playMove(best);
   }
 
   function applyMove(state, p, mv) {
-    if (mv.type === 'play') return play(state, p, mv.cardId, mv.color, mv.called);
-    if (mv.type === 'draw') return draw(state, p);
-    if (mv.type === 'pass') return pass(state, p);
+    switch (mv.type) {
+      case 'play': return play(state, p, mv.cardId, mv.color, mv.called, mv.target);
+      case 'draw': return draw(state, p);
+      case 'pass': return pass(state, p);
+      case 'take': return take(state, p);
+      case 'challenge': return challenge(state, p);
+      case 'endChain': return endChain(state, p);
+    }
     return fail('Unknown move');
   }
 
   var api = {
     COLORS: COLORS, COLOR_NAMES: COLOR_NAMES, DECK_SIZE: DECK_SIZE,
-    newGame: newGame, canPlay: canPlay, playableCards: playableCards,
-    play: play, draw: draw, pass: pass, botMove: botMove, applyMove: applyMove,
-    describe: describe, top: top, nextIdx: nextIdx, totalCards: totalCards, buildDeck: buildDeck
+    RULE_OPTIONS: RULE_OPTIONS, PRESETS: PRESETS, normalizeRules: normalizeRules, presetRules: presetRules, matchPreset: matchPreset,
+    newGame: newGame, canPlay: canPlay, playableCards: playableCards, legalMoves: legalMoves, canChallenge: canChallenge,
+    play: play, draw: draw, pass: pass, take: take, challenge: challenge, endChain: endChain,
+    botMove: botMove, applyMove: applyMove,
+    describe: describe, top: top, nextIdx: nextIdx, totalCards: totalCards, buildDeck: buildDeck,
+    cardPoints: cardPoints, handPoints: handPoints, isWild: isWild
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LastCard = api;
@@ -643,7 +880,17 @@
       noCards: function (e) { return 'No cards left to draw — ' + e.name + ' passes.'; },
       drew: function (e) { return e.name + ' drew a card.'; },
       drewPass: function (e) { return e.name + ' drew a card and passes.'; },
-      keeps: function (e) { return e.name + ' keeps the card and passes.'; }
+      keeps: function (e) { return e.name + ' keeps the card and passes.'; },
+      mustDraw: function (e) { return e.name + ' must take ' + e.n + ' — or stack on it.'; },
+      deflected: function (e) { return 'Skipped on! Now ' + e.name + ' faces +' + e.n + '.'; },
+      bounced: function (e) { return 'Reversed back! Now ' + e.name + ' faces +' + e.n + '.'; },
+      swapped: function (e) { return e.name + ' swaps hands with ' + e.name2 + '.'; },
+      rotated: function () { return 'Everyone passes their hand on.'; },
+      challengeWon: function (e) { return e.name + ' challenges — caught! ' + e.name2 + ' draws 4.'; },
+      challengeLost: function (e) { return e.name + ' challenges ' + e.name2 + ' and is wrong — draws ' + e.n + '.'; },
+      stalemate: function (e) { return 'Nobody can move. ' + e.name + ' wins with the fewest points.'; },
+      drewMany: function (e) { return e.name + ' drew ' + e.n + ' cards.'; },
+      drewManyPass: function (e) { return e.name + ' drew ' + e.n + ' cards and passes.'; }
     }
   };
 
@@ -708,7 +955,17 @@
       noCards: function (e) { return 'Plus de cartes à piocher — ' + e.name + ' passe.'; },
       drew: function (e) { return e.name + ' pioche une carte.'; },
       drewPass: function (e) { return e.name + ' pioche une carte et passe.'; },
-      keeps: function (e) { return e.name + ' garde la carte et passe.'; }
+      keeps: function (e) { return e.name + ' garde la carte et passe.'; },
+      mustDraw: function (e) { return e.name + ' doit piocher ' + e.n + ' — ou surenchérir.'; },
+      deflected: function (e) { return 'Renvoyé ! ' + e.name + ' doit maintenant encaisser +' + e.n + '.'; },
+      bounced: function (e) { return 'Retour à l’envoyeur ! ' + e.name + ' doit encaisser +' + e.n + '.'; },
+      swapped: function (e) { return e.name + ' échange sa main avec ' + e.name2 + '.'; },
+      rotated: function () { return 'Chacun passe sa main au suivant.'; },
+      challengeWon: function (e) { return e.name + ' conteste — bluff démasqué ! ' + e.name2 + ' pioche 4.'; },
+      challengeLost: function (e) { return e.name + ' conteste ' + e.name2 + ' à tort — pioche ' + e.n + '.'; },
+      stalemate: function (e) { return 'Plus personne ne peut jouer. ' + e.name + ' gagne avec le moins de points.'; },
+      drewMany: function (e) { return e.name + ' pioche ' + e.n + ' cartes.'; },
+      drewManyPass: function (e) { return e.name + ' pioche ' + e.n + ' cartes et passe.'; }
     }
   };
 
@@ -773,7 +1030,17 @@
       noCards: function (e) { return '没有牌可摸了——' + e.name + ' 跳过。'; },
       drew: function (e) { return e.name + ' 摸了一张牌。'; },
       drewPass: function (e) { return e.name + ' 摸了一张牌，跳过。'; },
-      keeps: function (e) { return e.name + ' 留下这张牌，跳过。'; }
+      keeps: function (e) { return e.name + ' 留下这张牌，跳过。'; },
+      mustDraw: function (e) { return e.name + ' 要摸 ' + e.n + ' 张——或者继续叠加。'; },
+      deflected: function (e) { return '跳过转移！现在轮到 ' + e.name + ' 面对 +' + e.n + '。'; },
+      bounced: function (e) { return '反转弹回！现在轮到 ' + e.name + ' 面对 +' + e.n + '。'; },
+      swapped: function (e) { return e.name + ' 和 ' + e.name2 + ' 交换手牌。'; },
+      rotated: function () { return '所有人把手牌传给下家。'; },
+      challengeWon: function (e) { return e.name + ' 发起质疑——抓到了！' + e.name2 + ' 摸 4 张。'; },
+      challengeLost: function (e) { return e.name + ' 质疑 ' + e.name2 + ' 失败——摸 ' + e.n + ' 张。'; },
+      stalemate: function (e) { return '没人能行动了。' + e.name + ' 以最少点数获胜。'; },
+      drewMany: function (e) { return e.name + ' 摸了 ' + e.n + ' 张牌。'; },
+      drewManyPass: function (e) { return e.name + ' 摸了 ' + e.n + ' 张牌，跳过。'; }
     }
   };
 
@@ -865,6 +1132,7 @@
   function logText(e) {
     var x = {};
     if (e.p != null && G) x.name = G.players[e.p].name;
+    if (e.q != null && G) x.name2 = G.players[e.q].name;
     if (e.card) x.card = cardName(e.card);
     x.color = e.color ? cname(e.color) : null;
     x.n = e.n;
