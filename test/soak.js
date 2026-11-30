@@ -82,6 +82,31 @@ for (let n = 2; n <= 6; n++) {
   assert(r.ok && r.card === null && s.current === E.nextIdx(s, 0, 1), 'empty piles pass the turn');
 }
 
+// Translations: same keys everywhere, every engine event has text, every function runs.
+{
+  const isrc = html.match(/<script id="i18n">([\s\S]*?)<\/script>/)[1];
+  const box = {};
+  vm.runInNewContext(isrc, box);
+  const L = box.LastCardI18n;
+  const shape = (o, pre = '') => Object.keys(o).sort().flatMap(k =>
+    o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? shape(o[k], pre + k + '.') : [pre + k + ':' + typeof o[k]]);
+  const en = shape(L.en);
+  for (const l of ['fr', 'zh']) assert.deepStrictEqual(shape(L[l]), en, l + ' has the same keys and types as en');
+  const events = [...src.matchAll(/log\(state, '(\w+)'/g)].map(m => m[1]);
+  assert(events.length >= 10, 'found engine events');
+  const sample = { name: 'X', card: 'Y', color: 'Z', n: 2 };
+  for (const l of ['en', 'fr', 'zh']) {
+    for (const ev of events) assert.strictEqual(typeof L[l].log[ev], 'function', l + ' log.' + ev);
+    for (const [k, v] of Object.entries(L[l])) {
+      if (typeof v === 'function') assert(typeof v(1, 1) === 'string', l + '.' + k);
+      if (typeof v === 'string') assert(v.length > 0, l + '.' + k + ' empty');
+    }
+    for (const f of Object.values(L[l].log)) assert(typeof f(sample) === 'string');
+  }
+  const htmlKeys = [...html.matchAll(/data-i18n(?:-html|-aria)?="(\w+)"/g)].map(m => m[1]);
+  for (const k of htmlKeys) assert(k in L.en, 'page uses missing key ' + k);
+}
+
 assert(reshuffleGames > 0, 'reshuffle path exercised');
 ['num', 'skip', 'rev', 'draw2', 'wild', 'wild4'].forEach(k => assert(actionSeen[k], 'bots played ' + k));
 console.log(`OK: ${games} games, avg ${(totalTurns / games).toFixed(1)} turns, max ${maxTurns}, ` +

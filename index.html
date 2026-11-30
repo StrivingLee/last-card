@@ -143,50 +143,55 @@
 
 <!-- ============ SETUP ============ -->
 <section id="setup">
-  <h1>Last <span>Card</span></h1>
-  <p class="sub">Shed your hand first. Play people on the same phone, bots, or both.</p>
+  <h1 data-i18n-html="brandHtml"></h1>
+  <p class="sub" data-i18n="tagline"></p>
 
   <div class="panel">
-    <h2>Players</h2>
+    <h2 data-i18n="language"></h2>
+    <div class="seg langseg"><button data-v="en">English</button><button data-v="fr">Français</button><button data-v="zh">中文</button></div>
+  </div>
+
+  <div class="panel">
+    <h2 data-i18n="players"></h2>
     <div id="plist"></div>
     <div class="row-btns">
-      <button class="btn" id="addHuman">+ Person</button>
-      <button class="btn" id="addBot">+ Bot</button>
+      <button class="btn" id="addHuman" data-i18n="addPerson"></button>
+      <button class="btn" id="addBot" data-i18n="addBot"></button>
     </div>
     <p class="hint" id="phint"></p>
   </div>
 
   <div class="panel">
-    <h2>Options</h2>
+    <h2 data-i18n="options"></h2>
     <div class="opt">
-      <div>“Last card!” rule<small>Tap the button before playing your second-last card, or draw 2.</small></div>
-      <div class="seg" id="optCall"><button data-v="on">On</button><button data-v="off">Off</button></div>
+      <div><span data-i18n="callRule"></span><small data-i18n="callRuleHelp"></small></div>
+      <div class="seg" id="optCall"><button data-v="on" data-i18n="on"></button><button data-v="off" data-i18n="off"></button></div>
     </div>
     <div class="opt">
-      <div>Bot speed</div>
-      <div class="seg" id="optSpeed"><button data-v="slow">Relaxed</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button></div>
+      <div data-i18n="botSpeed"></div>
+      <div class="seg" id="optSpeed"><button data-v="slow" data-i18n="slow"></button><button data-v="normal" data-i18n="normal"></button><button data-v="fast" data-i18n="fast"></button></div>
     </div>
   </div>
 
-  <button class="btn primary big" id="start">Deal</button>
+  <button class="btn primary big" id="start" data-i18n="deal"></button>
 
   <div class="panel" style="margin-top:14px">
-    <h2>How to play</h2>
-    <p class="hint" style="margin:0">Match the top card by colour or by number/symbol. <b>Skip</b> skips the next player, <b>⇄</b> reverses direction (with two players it acts as Skip), <b>+2</b> makes the next player draw 2 and miss their turn. <b>Wild</b> picks a new colour. <b>Wild +4</b> picks a colour and makes the next player draw 4 — only allowed when you hold nothing of the current colour. Can't (or don't want to) play? Draw one; if it fits you may play it. When several people share the device, it asks you to pass it before each person's hand is shown.</p>
+    <h2 data-i18n="howTo"></h2>
+    <p class="hint" style="margin:0" data-i18n-html="howToHtml"></p>
   </div>
 </section>
 
 <!-- ============ GAME ============ -->
 <section id="game" class="hidden">
   <div class="topbar">
-    <b>Last <span>Card</span></b>
-    <button class="btn" id="menuBtn">Menu</button>
+    <b data-i18n-html="brandHtml"></b>
+    <button class="btn" id="menuBtn" data-i18n="menu"></button>
   </div>
   <div class="seats" id="seats"></div>
   <div class="table">
     <div class="piles">
       <div class="pilebox">
-        <button class="card lg back drawpile" id="drawPile" aria-label="Draw a card"><div class="mid">DRAW</div></button>
+        <button class="card lg back drawpile" id="drawPile" data-i18n-aria="drawAria"><div class="mid" data-i18n="drawWord"></div></button>
         <span id="drawCount"></span>
       </div>
       <div class="pilebox">
@@ -202,8 +207,8 @@
     <div class="handhead">
       <span class="who" id="who"></span>
       <span class="row-btns">
-        <button class="btn callbtn" id="callBtn">Last card!</button>
-        <button class="btn" id="passBtn">Keep &amp; pass</button>
+        <button class="btn callbtn" id="callBtn"></button>
+        <button class="btn" id="passBtn"></button>
       </span>
     </div>
     <div class="hand" id="hand"></div>
@@ -213,42 +218,43 @@
 <!-- ============ OVERLAYS ============ -->
 <div class="overlay hidden" id="handoff">
   <div class="dialog">
-    <p>Pass the device to</p>
+    <p data-i18n="passTo"></p>
     <div class="handoff-name" id="handoffName"></div>
-    <p id="handoffNote">Everyone else, look away.</p>
-    <button class="btn primary big" id="revealBtn">I'm ready — show my hand</button>
+    <p id="handoffNote"></p>
+    <button class="btn primary big" id="revealBtn" data-i18n="reveal"></button>
   </div>
 </div>
 
 <div class="overlay soft hidden" id="picker">
   <div class="dialog">
-    <h3>Pick a colour</h3>
-    <p>Your hand: <span id="pickerHint"></span></p>
+    <h3 data-i18n="pickColour"></h3>
+    <p id="pickerHint"></p>
     <div class="swatches" id="swatches"></div>
-    <button class="btn" style="margin-top:12px" id="pickCancel">Cancel</button>
+    <button class="btn" style="margin-top:12px" id="pickCancel" data-i18n="cancel"></button>
   </div>
 </div>
 
 <div class="overlay soft hidden" id="over">
   <div class="dialog">
     <h3 id="overTitle"></h3>
-    <p id="overSub"></p>
+    <p id="overSub" data-i18n="overSub"></p>
     <div class="scores" id="scores"></div>
     <div class="row-btns" style="justify-content:center">
-      <button class="btn primary" id="againBtn">Play again</button>
-      <button class="btn" id="setupBtn">Change players</button>
+      <button class="btn primary" id="againBtn" data-i18n="playAgain"></button>
+      <button class="btn" id="setupBtn" data-i18n="changePlayers"></button>
     </div>
   </div>
 </div>
 
 <div class="overlay soft hidden" id="menu">
   <div class="dialog">
-    <h3>Paused</h3>
-    <p>The current game stays as it is if you resume.</p>
+    <h3 data-i18n="paused"></h3>
+    <p data-i18n="pausedNote"></p>
+    <div class="seg langseg" style="margin-bottom:14px"><button data-v="en">English</button><button data-v="fr">Français</button><button data-v="zh">中文</button></div>
     <div class="row-btns" style="justify-content:center">
-      <button class="btn primary" id="resumeBtn">Resume</button>
-      <button class="btn" id="restartBtn">Restart round</button>
-      <button class="btn" id="quitBtn">Change players</button>
+      <button class="btn primary" id="resumeBtn" data-i18n="resume"></button>
+      <button class="btn" id="restartBtn" data-i18n="restart"></button>
+      <button class="btn" id="quitBtn" data-i18n="changePlayers"></button>
     </div>
   </div>
 </div>
@@ -309,8 +315,11 @@
     var n = state.players.length;
     return (((from + state.direction * (steps || 1)) % n) + n) % n;
   }
-  function log(state, msg) {
-    state.log.push(msg);
+  // Log entries are language-neutral events: {k: key, p: player index, ...}; the UI turns them into text.
+  function log(state, k, extra) {
+    var e = { k: k };
+    for (var key in extra) e[key] = extra[key];
+    state.log.push(e);
     if (state.log.length > 60) state.log.shift();
   }
   function advance(state, steps) {
@@ -325,7 +334,7 @@
     state.draw = shuffle(state, state.discard);
     state.discard = [keep];
     state.reshuffles++;
-    log(state, 'Discards shuffled back into the draw pile.');
+    log(state, 'reshuffled');
     return true;
   }
   function drawCards(state, p, n) {
@@ -372,22 +381,22 @@
     }
     state.discard.push(first);
     state.activeColor = first.color;
-    log(state, 'Opening card: ' + describe(first) + '.');
+    log(state, 'opening', { card: first });
     var n = state.players.length;
     if (first.kind === 'wild') {
       state.activeColor = COLORS[Math.floor(rand(state) * 4)];
-      log(state, 'The colour is ' + COLOR_NAMES[state.activeColor] + '.');
+      log(state, 'colourIs', { color: state.activeColor });
     } else if (first.kind === 'skip') {
-      log(state, state.players[0].name + ' is skipped.');
+      log(state, 'skipped', { p: 0 });
       state.current = 1;
     } else if (first.kind === 'draw2') {
       drawCards(state, 0, 2);
-      log(state, state.players[0].name + ' draws 2 and is skipped.');
+      log(state, 'drawsSkipped', { p: 0, n: 2 });
       state.current = 1;
     } else if (first.kind === 'rev') {
       state.direction = -1;
       state.current = n - 1;
-      log(state, 'Play goes the other way.');
+      log(state, 'reversed');
     }
     return state;
   }
@@ -427,22 +436,21 @@
     hand.splice(idx, 1);
     state.discard.push(card);
     state.activeColor = isWild ? (color || state.activeColor) : card.color;
-    var name = state.players[p].name;
-    log(state, name + ' played ' + describe(card) + (isWild && color ? ' → ' + COLOR_NAMES[color] : '') + '.');
+    log(state, 'played', { p: p, card: card, color: isWild ? color : null });
     state.lastEvent = { type: 'play', player: p, card: card };
 
     if (hand.length === 0) {
       state.phase = 'over';
       state.winner = p;
       state.drawnCardId = null;
-      log(state, name + ' wins!');
+      log(state, 'won', { p: p });
       return { ok: true };
     }
     if (hand.length === 1) {
-      if (!state.callRule || called) log(state, name + ': “Last card!”');
+      if (!state.callRule || called) log(state, 'called', { p: p });
       else {
         drawCards(state, p, 2);
-        log(state, name + ' forgot to call “Last card!” — draws 2.');
+        log(state, 'forgot', { p: p });
         state.lastEvent.penalty = true;
       }
     }
@@ -450,18 +458,18 @@
     var n = state.players.length, victim;
     switch (card.kind) {
       case 'skip':
-        log(state, state.players[nextIdx(state, p, 1)].name + ' is skipped.');
+        log(state, 'skipped', { p: nextIdx(state, p, 1) });
         advance(state, 2); break;
       case 'rev':
-        if (n === 2) { log(state, state.players[nextIdx(state, p, 1)].name + ' is skipped.'); advance(state, 2); }
-        else { state.direction *= -1; advance(state, 1); }
+        if (n === 2) { log(state, 'skipped', { p: nextIdx(state, p, 1) }); advance(state, 2); }
+        else { state.direction *= -1; log(state, 'reversed'); advance(state, 1); }
         break;
       case 'draw2':
       case 'wild4':
         victim = nextIdx(state, p, 1);
         var k = card.kind === 'draw2' ? 2 : 4;
         var got = drawCards(state, victim, k).length;
-        log(state, state.players[victim].name + ' draws ' + got + ' and is skipped.');
+        log(state, 'drawsSkipped', { p: victim, n: got });
         advance(state, 2); break;
       default:
         advance(state, 1);
@@ -473,11 +481,10 @@
   function draw(state, p) {
     if (state.phase !== 'play') return fail('Cannot draw now');
     if (p !== state.current) return fail('Not your turn');
-    var name = state.players[p].name;
     var got = drawCards(state, p, 1);
     state.lastEvent = { type: 'draw', player: p };
     if (!got.length) {
-      log(state, 'No cards left to draw — ' + name + ' passes.');
+      log(state, 'noCards', { p: p });
       advance(state, 1);
       return { ok: true, card: null, playable: false };
     }
@@ -485,10 +492,10 @@
     if (canPlay(state, p, c)) {
       state.phase = 'drawn';
       state.drawnCardId = c.id;
-      log(state, name + ' drew a card.');
+      log(state, 'drew', { p: p });
       return { ok: true, card: c, playable: true };
     }
-    log(state, name + ' drew a card and passes.');
+    log(state, 'drewPass', { p: p });
     advance(state, 1);
     return { ok: true, card: c, playable: false };
   }
@@ -497,7 +504,7 @@
   function pass(state, p) {
     if (state.phase !== 'drawn') return fail('Nothing to pass');
     if (p !== state.current) return fail('Not your turn');
-    log(state, state.players[p].name + ' keeps the card and passes.');
+    log(state, 'keeps', { p: p });
     state.lastEvent = { type: 'pass', player: p };
     advance(state, 1);
     return { ok: true };
@@ -564,10 +571,216 @@
   else root.LastCard = api;
 })(this);
 </script>
+<script id="i18n">
+/* Last Card — UI text in English, French and Simplified Chinese. Every language has the same keys. */
+(function (root) {
+  'use strict';
+  function plFr(n, one, many) { return n <= 1 ? one : many; } // French: 0 and 1 are singular
+  function plEn(n, one, many) { return n === 1 ? one : many; }
+
+  var en = {
+    htmlLang: 'en',
+    brandHtml: 'Last <span>Card</span>',
+    tagline: 'Shed your hand first. Play people on the same phone, bots, or both.',
+    language: 'Language',
+    players: 'Players', addPerson: '+ Person', addBot: '+ Bot', person: 'Person', bot: 'Bot',
+    removePlayer: 'Remove player',
+    playerNameAria: function (i) { return 'Player ' + i + ' name'; },
+    defaultPlayer: function (i) { return 'Player ' + i; },
+    botNames: ['Mochi', 'Pip', 'Biscuit', 'Juniper', 'Ziggy', 'Olive', 'Turnip'],
+    hintBotsOnly: 'Bots only — you can watch them play.',
+    hintSolo: function (b) { return 'Single player against ' + b + ' ' + plEn(b, 'bot', 'bots') + '.'; },
+    hintMulti: function (h, b) { return h + ' people sharing this device' + (b ? ' plus ' + b + ' ' + plEn(b, 'bot', 'bots') : '') + '. Hands are hidden between turns.'; },
+    options: 'Options', callRule: '“Last card!” rule',
+    callRuleHelp: 'Tap the button before playing your second-last card, or draw 2.',
+    on: 'On', off: 'Off', botSpeed: 'Bot speed', slow: 'Relaxed', normal: 'Normal', fast: 'Fast',
+    deal: 'Deal', howTo: 'How to play',
+    howToHtml: 'Match the top card by colour or by number/symbol. <b>Skip</b> skips the next player, <b>Reverse</b> changes direction (with two players it acts as Skip), <b>+2</b> makes the next player draw 2 and miss their turn. <b>Wild</b> picks a new colour. <b>Wild +4</b> picks a colour and makes the next player draw 4 — only allowed when you hold nothing of the current colour. Can’t (or don’t want to) play? Draw one; if it fits you may play it. When several people share the device, it asks you to pass it before each person’s hand is shown.',
+    menu: 'Menu', drawAria: 'Draw a card', drawWord: 'DRAW',
+    passTo: 'Pass the device to', lookAway: 'Everyone else, look away.', lastPrefix: 'Last:',
+    reveal: 'I’m ready — show my hand',
+    pickColour: 'Pick a colour', yourHandCounts: 'Your hand:', cancel: 'Cancel',
+    overSub: 'Wins this session, and points left in hand this round:',
+    playAgain: 'Play again', changePlayers: 'Change players',
+    paused: 'Paused', pausedNote: 'The current game stays as it is if you resume.',
+    resume: 'Resume', restart: 'Restart round',
+    winsTitle: function (name) { return name + ' wins!'; },
+    winsCount: function (n) { return n + ' ' + plEn(n, 'win', 'wins'); },
+    pts: function (n) { return n + ' pts'; },
+    cards: function (n) { return n + ' ' + plEn(n, 'card', 'cards'); },
+    lastTag: 'LAST',
+    colourIs: function (c) { return 'Colour: ' + c; },
+    left: function (n) { return n + ' left'; },
+    clockwise: 'clockwise', counter: 'counter-clockwise',
+    stWins: function (n) { return n + ' wins!'; },
+    stHeld: function (card) { return 'You drew ' + card + ' — it doesn’t fit.'; },
+    stThinking: function (n) { return n + ' is thinking…'; },
+    stWaiting: function (n) { return 'Waiting for ' + n + '…'; },
+    stDrawnFits: 'You drew a card that fits — play it or keep it.',
+    stYourTurn: 'Your turn.',
+    stYourTurnName: function (n) { return 'Your turn, ' + n + '.'; },
+    handsHidden: 'Hands are hidden.',
+    handOf: function (n) { return 'Hand: ' + n; }, yourHand: 'Your hand',
+    lastCardBtn: 'Last card!', calledBtn: 'Called ✓', keepPass: 'Keep & pass', endTurn: 'End turn',
+    colors: { sun: 'Sun', leaf: 'Leaf', wave: 'Plum', ember: 'Rose' },
+    kinds: { skip: 'Skip', rev: 'Reverse', draw2: '+2', wild: 'Wild', wild4: 'Wild +4' },
+    card: function (col, what) { return col + ' ' + what; },
+    log: {
+      opening: function (e) { return 'Opening card: ' + e.card + '.'; },
+      colourIs: function (e) { return 'The colour is ' + e.color + '.'; },
+      skipped: function (e) { return e.name + ' is skipped.'; },
+      drawsSkipped: function (e) { return e.name + ' draws ' + e.n + ' and is skipped.'; },
+      reversed: function () { return 'Play goes the other way.'; },
+      reshuffled: function () { return 'Discards shuffled back into the draw pile.'; },
+      played: function (e) { return e.name + ' played ' + e.card + (e.color ? ' → ' + e.color : '') + '.'; },
+      won: function (e) { return e.name + ' wins!'; },
+      called: function (e) { return e.name + ': “Last card!”'; },
+      forgot: function (e) { return e.name + ' forgot to call “Last card!” — draws 2.'; },
+      noCards: function (e) { return 'No cards left to draw — ' + e.name + ' passes.'; },
+      drew: function (e) { return e.name + ' drew a card.'; },
+      drewPass: function (e) { return e.name + ' drew a card and passes.'; },
+      keeps: function (e) { return e.name + ' keeps the card and passes.'; }
+    }
+  };
+
+  var fr = {
+    htmlLang: 'fr',
+    brandHtml: 'Dernière <span>Carte</span>',
+    tagline: 'Videz votre main en premier. Jouez à plusieurs sur le même téléphone, contre des bots, ou les deux.',
+    language: 'Langue',
+    players: 'Joueurs', addPerson: '+ Personne', addBot: '+ Bot', person: 'Personne', bot: 'Bot',
+    removePlayer: 'Retirer le joueur',
+    playerNameAria: function (i) { return 'Nom du joueur ' + i; },
+    defaultPlayer: function (i) { return 'Joueur ' + i; },
+    botNames: ['Mochi', 'Pépin', 'Biscotte', 'Genièvre', 'Zigzag', 'Olive', 'Navet'],
+    hintBotsOnly: 'Uniquement des bots — vous pouvez les regarder jouer.',
+    hintSolo: function (b) { return 'Un joueur contre ' + b + ' ' + plFr(b, 'bot', 'bots') + '.'; },
+    hintMulti: function (h, b) { return h + ' personnes partagent cet appareil' + (b ? ', plus ' + b + ' ' + plFr(b, 'bot', 'bots') : '') + '. Les mains sont cachées entre les tours.'; },
+    options: 'Options', callRule: 'Règle « Dernière carte ! »',
+    callRuleHelp: 'Touchez le bouton avant de jouer votre avant-dernière carte, sinon piochez 2.',
+    on: 'Oui', off: 'Non', botSpeed: 'Vitesse des bots', slow: 'Calme', normal: 'Normale', fast: 'Rapide',
+    deal: 'Distribuer', howTo: 'Règles du jeu',
+    howToHtml: 'Posez une carte de la même couleur ou du même chiffre/symbole que celle du dessus. <b>Passe</b> fait sauter le joueur suivant, <b>Inversion</b> change le sens du jeu (à deux, elle agit comme Passe), <b>+2</b> fait piocher 2 cartes au joueur suivant, qui passe son tour. <b>Joker</b> choisit une nouvelle couleur. <b>Joker +4</b> choisit une couleur et fait piocher 4 cartes au joueur suivant — seulement si vous n’avez aucune carte de la couleur en cours. Vous ne pouvez pas (ou ne voulez pas) jouer ? Piochez une carte ; si elle convient, vous pouvez la poser. Quand plusieurs personnes partagent l’appareil, le jeu vous demande de le passer avant d’afficher chaque main.',
+    menu: 'Menu', drawAria: 'Piocher une carte', drawWord: 'PIOCHE',
+    passTo: 'Passez l’appareil à', lookAway: 'Les autres, détournez les yeux.', lastPrefix: 'Dernier coup :',
+    reveal: 'C’est parti — montrer ma main',
+    pickColour: 'Choisissez une couleur', yourHandCounts: 'Votre main :', cancel: 'Annuler',
+    overSub: 'Victoires de la session, et points restant en main pour cette manche :',
+    playAgain: 'Rejouer', changePlayers: 'Changer de joueurs',
+    paused: 'Pause', pausedNote: 'La partie en cours reprend telle quelle.',
+    resume: 'Reprendre', restart: 'Recommencer la manche',
+    winsTitle: function (name) { return name + ' gagne !'; },
+    winsCount: function (n) { return n + ' ' + plFr(n, 'victoire', 'victoires'); },
+    pts: function (n) { return n + ' pts'; },
+    cards: function (n) { return n + ' ' + plFr(n, 'carte', 'cartes'); },
+    lastTag: 'DERNIÈRE',
+    colourIs: function (c) { return 'Couleur : ' + c; },
+    left: function (n) { return n + ' ' + plFr(n, 'restante', 'restantes'); },
+    clockwise: 'sens horaire', counter: 'sens antihoraire',
+    stWins: function (n) { return n + ' gagne !'; },
+    stHeld: function (card) { return 'Vous avez pioché ' + card + ' — elle ne convient pas.'; },
+    stThinking: function (n) { return n + ' réfléchit…'; },
+    stWaiting: function (n) { return 'En attente de ' + n + '…'; },
+    stDrawnFits: 'La carte piochée convient — posez-la ou gardez-la.',
+    stYourTurn: 'À vous de jouer.',
+    stYourTurnName: function (n) { return 'À vous, ' + n + '.'; },
+    handsHidden: 'Les mains sont cachées.',
+    handOf: function (n) { return 'Main de ' + n; }, yourHand: 'Votre main',
+    lastCardBtn: 'Dernière carte !', calledBtn: 'Annoncé ✓', keepPass: 'Garder et passer', endTurn: 'Fin du tour',
+    colors: { sun: 'Soleil', leaf: 'Feuille', wave: 'Prune', ember: 'Rose' },
+    kinds: { skip: 'Passe', rev: 'Inversion', draw2: '+2', wild: 'Joker', wild4: 'Joker +4' },
+    card: function (col, what) { return what + ' ' + col; },
+    log: {
+      opening: function (e) { return 'Carte de départ : ' + e.card + '.'; },
+      colourIs: function (e) { return 'La couleur est ' + e.color + '.'; },
+      skipped: function (e) { return e.name + ' passe son tour.'; },
+      drawsSkipped: function (e) { return e.name + ' pioche ' + e.n + ' et passe son tour.'; },
+      reversed: function () { return 'Le sens du jeu s’inverse.'; },
+      reshuffled: function () { return 'La défausse est remélangée dans la pioche.'; },
+      played: function (e) { return e.name + ' pose ' + e.card + (e.color ? ' → ' + e.color : '') + '.'; },
+      won: function (e) { return e.name + ' gagne !'; },
+      called: function (e) { return e.name + ' : « Dernière carte ! »'; },
+      forgot: function (e) { return e.name + ' a oublié d’annoncer « Dernière carte ! » — pioche 2.'; },
+      noCards: function (e) { return 'Plus de cartes à piocher — ' + e.name + ' passe.'; },
+      drew: function (e) { return e.name + ' pioche une carte.'; },
+      drewPass: function (e) { return e.name + ' pioche une carte et passe.'; },
+      keeps: function (e) { return e.name + ' garde la carte et passe.'; }
+    }
+  };
+
+  var zh = {
+    htmlLang: 'zh-Hans',
+    brandHtml: '最后<span>一张</span>',
+    tagline: '先出完手牌的人获胜。可以几个人轮流用同一部手机玩，也可以和机器人玩，或者一起。',
+    language: '语言',
+    players: '玩家', addPerson: '+ 真人', addBot: '+ 机器人', person: '真人', bot: '机器人',
+    removePlayer: '移除玩家',
+    playerNameAria: function (i) { return '玩家 ' + i + ' 的名字'; },
+    defaultPlayer: function (i) { return '玩家' + i; },
+    botNames: ['麻薯', '豆豆', '饼干', '杜松', '跳跳', '橄榄', '萝卜'],
+    hintBotsOnly: '只有机器人——你可以看它们对战。',
+    hintSolo: function (b) { return '单人对战 ' + b + ' 个机器人。'; },
+    hintMulti: function (h, b) { return h + ' 人共用这台设备' + (b ? '，外加 ' + b + ' 个机器人' : '') + '。轮换时手牌会被隐藏。'; },
+    options: '选项', callRule: '“最后一张！”规则',
+    callRuleHelp: '打出倒数第二张牌前先点按钮，否则罚摸 2 张。',
+    on: '开', off: '关', botSpeed: '机器人速度', slow: '悠闲', normal: '正常', fast: '快速',
+    deal: '发牌', howTo: '玩法',
+    howToHtml: '打出与弃牌堆顶牌颜色相同，或数字/符号相同的牌。<b>跳过</b>：下一位玩家跳过一回合；<b>反转</b>：改变出牌方向（两人对局时等同跳过）；<b>+2</b>：下一位玩家摸 2 张并跳过一回合。<b>万能牌</b>可指定新颜色。<b>万能 +4</b> 指定颜色并让下一位玩家摸 4 张——只有手里没有当前颜色的牌时才能打出。不能（或不想）出牌？摸一张；如果能出，可以直接打出。多人共用一台设备时，每位玩家的手牌显示前都会提示把设备交给对方。',
+    menu: '菜单', drawAria: '摸一张牌', drawWord: '摸牌',
+    passTo: '请把设备交给', lookAway: '其他人请别偷看。', lastPrefix: '刚才：',
+    reveal: '我准备好了——显示我的手牌',
+    pickColour: '选择颜色', yourHandCounts: '你的手牌：', cancel: '取消',
+    overSub: '本次累计胜场，以及本局剩余手牌点数：',
+    playAgain: '再来一局', changePlayers: '更换玩家',
+    paused: '已暂停', pausedNote: '继续后当前对局保持不变。',
+    resume: '继续', restart: '重开本局',
+    winsTitle: function (name) { return name + ' 获胜！'; },
+    winsCount: function (n) { return n + ' 胜'; },
+    pts: function (n) { return n + ' 分'; },
+    cards: function (n) { return n + ' 张'; },
+    lastTag: '最后',
+    colourIs: function (c) { return '颜色：' + c; },
+    left: function (n) { return '剩 ' + n + ' 张'; },
+    clockwise: '顺时针', counter: '逆时针',
+    stWins: function (n) { return n + ' 获胜！'; },
+    stHeld: function (card) { return '你摸到了 ' + card + '——不能出。'; },
+    stThinking: function (n) { return n + ' 正在思考…'; },
+    stWaiting: function (n) { return '等待 ' + n + '…'; },
+    stDrawnFits: '摸到的牌可以出——打出或留着都行。',
+    stYourTurn: '轮到你了。',
+    stYourTurnName: function (n) { return '轮到你了，' + n + '。'; },
+    handsHidden: '手牌已隐藏。',
+    handOf: function (n) { return n + ' 的手牌'; }, yourHand: '你的手牌',
+    lastCardBtn: '最后一张！', calledBtn: '已喊 ✓', keepPass: '留牌并跳过', endTurn: '结束回合',
+    colors: { sun: '太阳', leaf: '叶子', wave: '梅子', ember: '玫瑰' },
+    kinds: { skip: '跳过', rev: '反转', draw2: '+2', wild: '万能牌', wild4: '万能 +4' },
+    card: function (col, what) { return col + ' ' + what; },
+    log: {
+      opening: function (e) { return '起始牌：' + e.card + '。'; },
+      colourIs: function (e) { return '当前颜色：' + e.color + '。'; },
+      skipped: function (e) { return e.name + ' 被跳过。'; },
+      drawsSkipped: function (e) { return e.name + ' 摸 ' + e.n + ' 张并被跳过。'; },
+      reversed: function () { return '出牌方向反转。'; },
+      reshuffled: function () { return '弃牌堆已洗回摸牌堆。'; },
+      played: function (e) { return e.name + ' 打出 ' + e.card + (e.color ? ' → ' + e.color : '') + '。'; },
+      won: function (e) { return e.name + ' 获胜！'; },
+      called: function (e) { return e.name + '：“最后一张！”'; },
+      forgot: function (e) { return e.name + ' 忘了喊“最后一张！”——罚摸 2 张。'; },
+      noCards: function (e) { return '没有牌可摸了——' + e.name + ' 跳过。'; },
+      drew: function (e) { return e.name + ' 摸了一张牌。'; },
+      drewPass: function (e) { return e.name + ' 摸了一张牌，跳过。'; },
+      keeps: function (e) { return e.name + ' 留下这张牌，跳过。'; }
+    }
+  };
+
+  root.LastCardI18n = { en: en, fr: fr, zh: zh };
+})(this);
+</script>
 <script>
 (function () {
   'use strict';
   var E = window.LastCard;
+  var L = window.LastCardI18n;
   var $ = function (id) { return document.getElementById(id); };
   // Inline SVG so nothing depends on which symbol fonts a phone has.
   function svg(inner, cls) { return '<svg class="' + (cls || 'ic') + '" viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>'; }
@@ -582,6 +795,8 @@
     rev: svg('<path d="M4 9h13l-4-4M20 15H7l4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
     wild: svg('<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6Z" fill="currentColor"/>')
   };
+  var DIR_CW = svg('<path d="M19 12a7 7 0 1 1-2-5M19 3v4h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>');
+  var DIR_CCW = svg('<path d="M5 12a7 7 0 1 0 2-5M5 3v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>');
   function sym(card) {
     if (card.kind === 'num') return String(card.value);
     if (card.kind === 'draw2') return '+2';
@@ -589,56 +804,109 @@
     return ICON[card.kind];
   }
   var SPEED = { slow: 1300, normal: 850, fast: 380 };
-  var BOT_NAMES = ['Mochi', 'Pip', 'Biscuit', 'Juniper', 'Ziggy', 'Olive', 'Turnip'];
   var MAX_PLAYERS = 6;
 
   // ---------- persisted setup (per-device convenience only) ----------
-  var cfg = { players: [{ name: 'Player 1', isBot: false }, { name: 'Mochi', isBot: true }, { name: 'Pip', isBot: true }, { name: 'Biscuit', isBot: true }], call: 'on', speed: 'normal' };
+  // An empty name means "use this language's default name" (shown as the placeholder).
+  var cfg = { players: [{ name: '', isBot: false }, { name: '', isBot: true }, { name: '', isBot: true }, { name: '', isBot: true }], call: 'on', speed: 'normal', lang: null };
   try { var saved = JSON.parse(localStorage.getItem('lastcard.cfg')); if (saved && saved.players && saved.players.length >= 2) cfg = saved; } catch (e) {}
   function saveCfg() { try { localStorage.setItem('lastcard.cfg', JSON.stringify(cfg)); } catch (e) {} }
 
+  // ---------- language ----------
+  // Priority: a host override (the iOS app sets window.LASTCARD_LANG), ?lang= in the URL, the saved choice, then the device languages.
+  function pickLang() {
+    function norm(x) {
+      x = String(x || '').toLowerCase();
+      if (x.indexOf('zh') === 0) return 'zh';
+      if (x.indexOf('fr') === 0) return 'fr';
+      if (x.indexOf('en') === 0) return 'en';
+      return null;
+    }
+    var q = null;
+    try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+    var forced = norm(window.LASTCARD_LANG) || norm(q);
+    if (forced) return forced;
+    if (cfg.lang && L[cfg.lang]) return cfg.lang;
+    var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+    for (var i = 0; i < list.length; i++) { var l = norm(list[i]); if (l) return l; }
+    return 'en';
+  }
+  var lang = pickLang();
+  var T = L[lang];
+  function setLang(l) {
+    lang = l; T = L[l]; cfg.lang = l; saveCfg();
+    applyStatic(); renderSetup(); render();
+    if (G && !$('handoff').classList.contains('hidden')) fillHandoff();
+    if (G && !$('over').classList.contains('hidden')) fillOver();
+    if (pendingWild && !$('picker').classList.contains('hidden')) openPicker(pendingWild);
+  }
+  function applyStatic() {
+    document.documentElement.lang = T.htmlLang;
+    document.title = T.brandHtml.replace(/<[^>]+>/g, '');
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = T[el.dataset.i18n]; });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) { el.innerHTML = T[el.dataset.i18nHtml]; }); // our own strings only
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', T[el.dataset.i18nAria]); });
+    document.querySelectorAll('.langseg button').forEach(function (b) { b.className = b.dataset.v === lang ? 'on' : ''; });
+  }
+  document.querySelectorAll('.langseg button').forEach(function (b) { b.onclick = function () { setLang(b.dataset.v); }; });
+
+  function cname(c) { return T.colors[c]; }
+  function cardName(card) {
+    if (card.kind === 'wild' || card.kind === 'wild4') return T.kinds[card.kind];
+    return T.card(cname(card.color), card.kind === 'num' ? String(card.value) : T.kinds[card.kind]);
+  }
+  function logText(e) {
+    var x = {};
+    if (e.p != null && G) x.name = G.players[e.p].name;
+    if (e.card) x.card = cardName(e.card);
+    x.color = e.color ? cname(e.color) : null;
+    x.n = e.n;
+    return T.log[e.k](x);
+  }
+
   // ---------- setup screen ----------
+  function defaultName(p, i) {
+    if (!p.isBot) {
+      var n = 0;
+      for (var k = 0; k <= i; k++) if (!cfg.players[k].isBot) n++;
+      return T.defaultPlayer(n);
+    }
+    var b = 0;
+    for (var j = 0; j < i; j++) if (cfg.players[j].isBot) b++;
+    return T.botNames[b % T.botNames.length];
+  }
   function renderSetup() {
     var list = $('plist'); list.innerHTML = '';
     cfg.players.forEach(function (p, i) {
       var row = document.createElement('div'); row.className = 'prow';
       var inp = document.createElement('input');
-      inp.value = p.name; inp.maxLength = 14; inp.setAttribute('aria-label', 'Player ' + (i + 1) + ' name');
+      inp.value = p.name; inp.placeholder = defaultName(p, i); inp.maxLength = 14;
+      inp.setAttribute('aria-label', T.playerNameAria(i + 1));
       inp.oninput = function () { p.name = inp.value; saveCfg(); };
       var seg = document.createElement('div'); seg.className = 'seg';
-      ['Person', 'Bot'].forEach(function (lbl) {
-        var b = document.createElement('button'); b.textContent = lbl;
-        if ((lbl === 'Bot') === p.isBot) b.className = 'on';
-        b.onclick = function () { p.isBot = lbl === 'Bot'; saveCfg(); renderSetup(); };
+      [false, true].forEach(function (isBot) {
+        var b = document.createElement('button'); b.textContent = isBot ? T.bot : T.person;
+        if (isBot === p.isBot) b.className = 'on';
+        b.onclick = function () { p.isBot = isBot; saveCfg(); renderSetup(); };
         seg.appendChild(b);
       });
       var del = document.createElement('button'); del.className = 'icon-btn'; del.textContent = '✕';
-      del.setAttribute('aria-label', 'Remove player'); del.disabled = cfg.players.length <= 2;
+      del.setAttribute('aria-label', T.removePlayer); del.disabled = cfg.players.length <= 2;
       del.onclick = function () { cfg.players.splice(i, 1); saveCfg(); renderSetup(); };
       row.appendChild(inp); row.appendChild(seg); row.appendChild(del); list.appendChild(row);
     });
     var full = cfg.players.length >= MAX_PLAYERS;
     $('addHuman').disabled = full; $('addBot').disabled = full;
-    var humans = cfg.players.filter(function (p) { return !p.isBot; }).length;
-    $('phint').textContent = humans === 0 ? 'Bots only — you can watch them play.'
-      : humans === 1 ? 'Single player against ' + (cfg.players.length - 1) + ' bot' + (cfg.players.length > 2 ? 's' : '') + '.'
-      : humans + ' people sharing this device' + (humans < cfg.players.length ? ' plus ' + (cfg.players.length - humans) + ' bot(s)' : '') + '. Hands are hidden between turns.';
+    var humans = cfg.players.filter(function (p) { return !p.isBot; }).length, bots = cfg.players.length - humans;
+    $('phint').textContent = humans === 0 ? T.hintBotsOnly : humans === 1 ? T.hintSolo(bots) : T.hintMulti(humans, bots);
     setSeg('optCall', cfg.call); setSeg('optSpeed', cfg.speed);
   }
   function setSeg(id, v) { Array.prototype.forEach.call($(id).children, function (b) { b.className = b.dataset.v === v ? 'on' : ''; }); }
   function bindSeg(id, key) {
     Array.prototype.forEach.call($(id).children, function (b) { b.onclick = function () { cfg[key] = b.dataset.v; saveCfg(); setSeg(id, cfg[key]); }; });
   }
-  function freeBotName() {
-    var used = cfg.players.map(function (p) { return p.name; });
-    for (var i = 0; i < BOT_NAMES.length; i++) if (used.indexOf(BOT_NAMES[i]) < 0) return BOT_NAMES[i];
-    return 'Bot ' + (cfg.players.length + 1);
-  }
-  $('addHuman').onclick = function () {
-    var n = cfg.players.filter(function (p) { return !p.isBot; }).length + 1;
-    cfg.players.push({ name: 'Player ' + n, isBot: false }); saveCfg(); renderSetup();
-  };
-  $('addBot').onclick = function () { cfg.players.push({ name: freeBotName(), isBot: true }); saveCfg(); renderSetup(); };
+  $('addHuman').onclick = function () { cfg.players.push({ name: '', isBot: false }); saveCfg(); renderSetup(); };
+  $('addBot').onclick = function () { cfg.players.push({ name: '', isBot: true }); saveCfg(); renderSetup(); };
   bindSeg('optCall', 'call'); bindSeg('optSpeed', 'speed');
 
   // ---------- game state ----------
@@ -659,7 +927,7 @@
   function startGame() {
     var names = {};
     var specs = cfg.players.map(function (p, i) {
-      var nm = (p.name || '').trim() || (p.isBot ? 'Bot ' + (i + 1) : 'Player ' + (i + 1));
+      var nm = (p.name || '').trim() || defaultName(p, i);
       while (names[nm]) nm += '′';
       names[nm] = 1;
       return { name: nm, isBot: p.isBot };
@@ -694,14 +962,14 @@
     }
     if (viewer !== cur) {
       viewer = null; render();
-      $('handoffName').textContent = pl.name;
-      $('handoffNote').textContent = 'Everyone else, look away. ' + lastActionSummary();
+      fillHandoff();
       $('handoff').classList.remove('hidden');
     }
   }
-  function lastActionSummary() {
-    var last = G.log.slice(-3).join(' ');
-    return last ? 'Last: ' + last : '';
+  function fillHandoff() {
+    $('handoffName').textContent = G.players[G.current].name;
+    var last = G.log.slice(-3).map(logText).join(' ');
+    $('handoffNote').textContent = T.lookAway + (last ? ' ' + T.lastPrefix + ' ' + last : '');
   }
   $('revealBtn').onclick = function () {
     $('handoff').classList.add('hidden');
@@ -748,11 +1016,11 @@
     pendingWild = card;
     var counts = {};
     G.players[viewer].hand.forEach(function (c) { if (c.color && c.id !== card.id) counts[c.color] = (counts[c.color] || 0) + 1; });
-    $('pickerHint').textContent = E.COLORS.map(function (c) { return E.COLOR_NAMES[c] + ' ' + (counts[c] || 0); }).join(' · ');
+    $('pickerHint').textContent = T.yourHandCounts + ' ' + E.COLORS.map(function (c) { return cname(c) + ' ' + (counts[c] || 0); }).join(' · ');
     var sw = $('swatches'); sw.innerHTML = '';
     E.COLORS.forEach(function (c) {
-      var b = document.createElement('button'); b.className = 'swatch';
-      b.style.background = 'var(--' + c + ')'; b.innerHTML = SHAPE[c] + ' '; b.appendChild(document.createTextNode(E.COLOR_NAMES[c]));
+      var b = document.createElement('button'); b.className = 'swatch'; b.dataset.color = c;
+      b.style.background = 'var(--' + c + ')'; b.innerHTML = SHAPE[c] + ' '; b.appendChild(document.createTextNode(cname(c)));
       b.onclick = function () { $('picker').classList.add('hidden'); var w = pendingWild; pendingWild = null; doPlay(w.id, c); };
       sw.appendChild(b);
     });
@@ -761,14 +1029,14 @@
   $('pickCancel').onclick = function () { pendingWild = null; $('picker').classList.add('hidden'); };
 
   // ---------- menu / game over ----------
-  $('menuBtn').onclick = function () { paused = true; clearTimeout(timer); $('menu').classList.remove('hidden'); };
+  $('menuBtn').onclick = function () { paused = true; clearTimeout(timer); applyStatic(); $('menu').classList.remove('hidden'); };
   $('resumeBtn').onclick = function () { paused = false; $('menu').classList.add('hidden'); step(); };
   $('restartBtn').onclick = function () { $('menu').classList.add('hidden'); startGame(); };
   $('quitBtn').onclick = toSetup;
   $('againBtn').onclick = startGame;
   $('setupBtn').onclick = toSetup;
   function toSetup() {
-    clearTimeout(timer); G = null; hold = null;
+    clearTimeout(timer); G = null; hold = null; pendingWild = null;
     ['handoff', 'picker', 'over', 'menu'].forEach(function (id) { $(id).classList.add('hidden'); });
     $('game').classList.add('hidden'); $('setup').classList.remove('hidden'); renderSetup();
   }
@@ -777,8 +1045,11 @@
     var w = G.players[G.winner];
     wins[w.name] = (wins[w.name] || 0) + 1;
     viewer = null; render();
-    $('overTitle').textContent = w.name + (w.isBot ? ' wins.' : ' wins!');
-    $('overSub').textContent = 'Wins this session, and points left in hand this round:';
+    fillOver();
+    $('over').classList.remove('hidden');
+  }
+  function fillOver() {
+    $('overTitle').textContent = T.winsTitle(G.players[G.winner].name);
     var rows = G.players.map(function (p, i) {
       return { name: p.name, won: wins[p.name] || 0, pts: p.hand.reduce(function (s, c) { return s + cardPoints(c); }, 0), win: i === G.winner };
     }).sort(function (a, b) { return b.won - a.won || a.pts - b.pts; });
@@ -786,10 +1057,9 @@
     rows.forEach(function (r) {
       var d = document.createElement('div'); if (r.win) d.className = 'win';
       var a = document.createElement('span'); a.textContent = r.name;
-      var b = document.createElement('span'); b.textContent = r.won + ' win' + (r.won === 1 ? '' : 's') + (r.win ? '' : ' · ' + r.pts + ' pts');
+      var b = document.createElement('span'); b.textContent = T.winsCount(r.won) + (r.win ? '' : ' · ' + T.pts(r.pts));
       d.appendChild(a); d.appendChild(b); $('scores').appendChild(d);
     });
-    $('over').classList.remove('hidden');
   }
 
   // ---------- rendering ----------
@@ -802,7 +1072,7 @@
     el.innerHTML = '<span class="corner">' + label + '</span><span class="corner br">' + label + '</span>' +
       '<div class="mid"><span>' + (wild ? '<b>' + label + '</b>' : label) + '</span></div>' + (card.color ? '<span class="suit">' + SHAPE[card.color] + '</span>' : '');
     if (card.kind === 'num' && (card.value === 6 || card.value === 9)) el.classList.add('ul'); // tell 6 from 9 when rotated
-    el.setAttribute('aria-label', E.describe(card));
+    el.setAttribute('aria-label', cardName(card));
     return el;
   }
 
@@ -820,8 +1090,8 @@
       var minis = document.createElement('span'); minis.className = 'minis';
       for (var k = 0; k < Math.min(p.hand.length, 8); k++) minis.appendChild(document.createElement('i'));
       ct.appendChild(minis);
-      ct.appendChild(document.createTextNode(p.hand.length + ' card' + (p.hand.length === 1 ? '' : 's')));
-      if (p.hand.length === 1) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = 'LAST'; ct.appendChild(t); }
+      ct.appendChild(document.createTextNode(T.cards(p.hand.length)));
+      if (p.hand.length === 1) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = T.lastTag; ct.appendChild(t); }
       s.appendChild(nm); s.appendChild(ct); seats.appendChild(s);
     });
     var cur = seats.children[G.current];
@@ -833,9 +1103,10 @@
     if (prevTop !== t.id) { tc.classList.add('pop'); prevTop = t.id; }
     $('topCard').replaceWith(tc); tc.id = 'topCard';
     $('ring').style.setProperty('--ring', 'var(--' + G.activeColor + ')');
-    $('colorLabel').innerHTML = SHAPE[G.activeColor] + ' '; $('colorLabel').appendChild(document.createTextNode('Colour: ' + E.COLOR_NAMES[G.activeColor]));
-    $('drawCount').textContent = G.draw.length + ' left';
-    $('dir').innerHTML = svg(G.direction === 1 ? '<path d="M19 12a7 7 0 1 1-2-5M19 3v4h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' : '<path d="M5 12a7 7 0 1 0 2-5M5 3v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>') + (G.direction === 1 ? ' clockwise' : ' counter-clockwise');
+    $('colorLabel').innerHTML = SHAPE[G.activeColor] + ' '; $('colorLabel').appendChild(document.createTextNode(T.colourIs(cname(G.activeColor))));
+    $('drawCount').textContent = T.left(G.draw.length);
+    $('dir').innerHTML = (G.direction === 1 ? DIR_CW : DIR_CCW) + ' ';
+    $('dir').appendChild(document.createTextNode(G.direction === 1 ? T.clockwise : T.counter));
 
     var mine = myTurn();
     $('drawPile').classList.toggle('can', mine && G.phase === 'play');
@@ -843,15 +1114,15 @@
     // status + log
     var pl = G.players[G.current];
     var status;
-    if (over) status = G.players[G.winner].name + ' wins!';
-    else if (hold) status = 'You drew ' + E.describe(G.players[hold.who].hand.filter(function (c) { return c.id === hold.id; })[0]) + ' — it doesn’t fit.';
-    else if (pl.isBot) status = pl.name + ' is thinking…';
-    else if (!mine) status = 'Waiting for ' + pl.name + '…';
-    else if (G.phase === 'drawn') status = 'You drew a card that fits — play it or keep it.';
-    else status = 'Your turn' + (multiHuman() ? ', ' + pl.name : '') + '.';
+    if (over) status = T.stWins(G.players[G.winner].name);
+    else if (hold) status = T.stHeld(cardName(G.players[hold.who].hand.filter(function (c) { return c.id === hold.id; })[0]));
+    else if (pl.isBot) status = T.stThinking(pl.name);
+    else if (!mine) status = T.stWaiting(pl.name);
+    else if (G.phase === 'drawn') status = T.stDrawnFits;
+    else status = multiHuman() ? T.stYourTurnName(pl.name) : T.stYourTurn;
     $('status').textContent = status;
     var lb = $('log'); lb.innerHTML = '';
-    G.log.slice(-3).forEach(function (m) { var d = document.createElement('div'); d.textContent = m; lb.appendChild(d); });
+    G.log.slice(-3).forEach(function (e) { var d = document.createElement('div'); d.textContent = logText(e); lb.appendChild(d); });
 
     // hand
     var hand = $('hand');
@@ -861,14 +1132,14 @@
     if (viewer === null) {
       $('who').textContent = '';
       var e = document.createElement('div'); e.className = 'hand-empty';
-      e.textContent = over ? '' : multiHuman() ? 'Hands are hidden.' : '';
+      e.textContent = over ? '' : multiHuman() ? T.handsHidden : '';
       hand.appendChild(e);
     } else {
       var me = G.players[viewer];
-      $('who').textContent = (multiHuman() ? 'Hand: ' + me.name : 'Your hand') + ' · ' + me.hand.length;
+      $('who').textContent = (multiHuman() ? T.handOf(me.name) : T.yourHand) + ' · ' + me.hand.length;
       var n = me.hand.length, avail = Math.max(260, hand.clientWidth - 32);
       // Overlap more as the hand grows so more cards fit; never less than 22px of each card showing.
-      var shown = Math.max(22, Math.min(60, (avail - 74) / Math.max(1, n - 1)));
+      var shown = Math.max(22, Math.min(80, (avail - 74) / Math.max(1, n - 1)));
       hand.style.setProperty('--ov', (shown - 74) + 'px');
       sortHand(me.hand).forEach(function (c) {
         var b = cardEl(c, 'button');
@@ -886,9 +1157,10 @@
     var showCall = mine && G.callRule && G.players[viewer].hand.length === 2;
     $('callBtn').classList.toggle('hidden', !showCall);
     $('callBtn').classList.toggle('on', called);
-    $('callBtn').textContent = called ? 'Called ✓' : 'Last card!';
+    $('callBtn').textContent = called ? T.calledBtn : T.lastCardBtn;
     $('passBtn').classList.toggle('hidden', !((mine && G.phase === 'drawn') || hold));
-    $('passBtn').textContent = hold ? 'End turn' : 'Keep & pass';
+    $('passBtn').textContent = hold ? T.endTurn : T.keepPass;
+    $('passBtn').dataset.mode = hold ? 'end' : 'keep';
   }
 
   var ORDER = { sun: 0, leaf: 1, wave: 2, ember: 3 };
@@ -901,8 +1173,10 @@
   }
 
   $('start').onclick = startGame;
+  applyStatic();
   renderSetup();
-  window.__lastcard = { get state() { return G; }, get viewer() { return viewer; } }; // for debugging in the console
+  // Hooks for the native iOS shell and for debugging in the console.
+  window.__lastcard = { get state() { return G; }, get viewer() { return viewer; }, get lang() { return lang; }, setLang: setLang };
 })();
 </script>
 </body>
