@@ -75,6 +75,10 @@
   .handzone { border-top: 1px solid var(--line); background: rgba(0,0,0,.25); padding: 10px 0 max(14px, env(safe-area-inset-bottom)); }
   .handhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 8px; min-height: 42px; }
   .handhead .who { font-weight: 600; }
+  .handhead { flex-wrap: wrap; row-gap: 6px; }
+  .handhead .who { white-space: nowrap; }
+  .handhead .row-btns { flex-wrap: nowrap; margin-left: auto; }
+  .handhead .btn { padding: 8px 11px; font-size: 14px; white-space: nowrap; }
   .hand { display: flex; gap: 0; overflow-x: auto; padding: 18px 16px 6px; min-height: 130px; scroll-snap-type: x proximity; }
   .hand .card { margin-right: var(--ov, -14px); scroll-snap-align: start; }
   .hand .card:last-child { margin-right: 0; }
@@ -810,10 +814,13 @@
   // An empty name means "use this language's default name" (shown as the placeholder).
   var cfg = { players: [{ name: '', isBot: false }, { name: '', isBot: true }, { name: '', isBot: true }, { name: '', isBot: true }], call: 'on', speed: 'normal', lang: null };
   try { var saved = JSON.parse(localStorage.getItem('lastcard.cfg')); if (saved && saved.players && saved.players.length >= 2) cfg = saved; } catch (e) {}
+  // Older saves stored English default names as typed names; clear them so each language shows its own defaults.
+  var OLD_DEFAULTS = /^(You|Player \d+|Mochi|Pip|Biscuit|Juniper|Ziggy|Olive|Turnip|Bot \d+)$/;
+  cfg.players.forEach(function (p) { if (OLD_DEFAULTS.test(p.name || '')) p.name = ''; });
   function saveCfg() { try { localStorage.setItem('lastcard.cfg', JSON.stringify(cfg)); } catch (e) {} }
 
   // ---------- language ----------
-  // Priority: a host override (the iOS app sets window.LASTCARD_LANG), ?lang= in the URL, the saved choice, then the device languages.
+  // Priority: ?lang= in the URL, the saved choice, a host app's language (window.LASTCARD_LANG), then the browser languages.
   function pickLang() {
     function norm(x) {
       x = String(x || '').toLowerCase();
@@ -824,9 +831,9 @@
     }
     var q = null;
     try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
-    var forced = norm(window.LASTCARD_LANG) || norm(q);
-    if (forced) return forced;
-    if (cfg.lang && L[cfg.lang]) return cfg.lang;
+    if (norm(q)) return norm(q);
+    if (cfg.lang && L[cfg.lang]) return cfg.lang;              // the player's own choice wins
+    if (norm(window.LASTCARD_LANG)) return norm(window.LASTCARD_LANG); // then the host app's language
     var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
     for (var i = 0; i < list.length; i++) { var l = norm(list[i]); if (l) return l; }
     return 'en';
