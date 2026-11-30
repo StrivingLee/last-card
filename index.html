@@ -46,6 +46,25 @@
   .opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; }
   .opt small { display: block; color: var(--muted); }
   .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 8px 13px; color: var(--muted); }
+  .chips button.on { background: var(--ink); color: var(--bg); font-weight: 600; border-color: transparent; }
+  .rulesum { font-size: 14px; margin: 10px 0 4px; line-height: 1.45; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 14px; padding: 6px 0; }
+  .ruleopt { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .ruleopt .lbl { font-weight: 600; font-size: 14px; }
+  .ruleopt small { display: block; color: var(--muted); font-size: 12.5px; margin: 2px 0 6px; }
+  .ruleopt .seg { flex-wrap: wrap; }
+  .ruleopt .seg button { padding: 7px 10px; font-size: 13px; }
+  .ruleopt.off { opacity: .45; }
+  .fine { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 10px 0 0; }
+  .menurules { text-align: left; max-height: 34vh; overflow: auto; margin: 0 0 14px; font-size: 13px; border-top: 1px solid var(--line); }
+  .menurules h4 { margin: 10px 0 4px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  .menurules div div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+  .menurules div div b { font-weight: 600; text-align: right; }
+  .chbtn { background: var(--wave); color: #fff; border-color: transparent; font-weight: 700; }
+  .pickbtn { display: block; width: 100%; margin-bottom: 8px; text-align: left; }
+  .card.spect { cursor: default; }
 
   /* ---------- game ---------- */
   #game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto;
@@ -155,6 +174,18 @@
     <div class="seg langseg"><button data-v="en">English</button><button data-v="fr">Français</button><button data-v="zh">中文</button></div>
   </div>
 
+  <div class="panel" id="rulesPanel">
+    <h2 data-i18n="houseRules"></h2>
+    <p class="hint" style="margin:0 0 10px" data-i18n="rulesIntro"></p>
+    <div class="chips" id="presetChips"></div>
+    <p class="rulesum" id="ruleSummary"></p>
+    <details id="ruleDetails">
+      <summary data-i18n="customize"></summary>
+      <div id="ruleList"></div>
+      <p class="fine"><b data-i18n="alwaysTitle"></b> <span data-i18n="alwaysNote"></span></p>
+    </details>
+  </div>
+
   <div class="panel">
     <h2 data-i18n="players"></h2>
     <div id="plist"></div>
@@ -168,8 +199,8 @@
   <div class="panel">
     <h2 data-i18n="options"></h2>
     <div class="opt">
-      <div><span data-i18n="callRule"></span><small data-i18n="callRuleHelp"></small></div>
-      <div class="seg" id="optCall"><button data-v="on" data-i18n="on"></button><button data-v="off" data-i18n="off"></button></div>
+      <div data-i18n="sound"></div>
+      <div class="seg" id="optSound"><button data-v="on" data-i18n="on"></button><button data-v="off" data-i18n="off"></button></div>
     </div>
     <div class="opt">
       <div data-i18n="botSpeed"></div>
@@ -178,6 +209,8 @@
   </div>
 
   <button class="btn primary big" id="start" data-i18n="deal"></button>
+  <button class="btn big" id="watchBtn" style="margin-top:10px" data-i18n="watchBots"></button>
+  <p class="hint" style="text-align:center" data-i18n="watchHint"></p>
 
   <div class="panel" style="margin-top:14px">
     <h2 data-i18n="howTo"></h2>
@@ -212,6 +245,7 @@
       <span class="who" id="who"></span>
       <span class="row-btns">
         <button class="btn callbtn" id="callBtn"></button>
+        <button class="btn chbtn" id="chBtn" data-i18n="challengeBtn"></button>
         <button class="btn" id="passBtn"></button>
       </span>
     </div>
@@ -254,7 +288,10 @@
   <div class="dialog">
     <h3 data-i18n="paused"></h3>
     <p data-i18n="pausedNote"></p>
-    <div class="seg langseg" style="margin-bottom:14px"><button data-v="en">English</button><button data-v="fr">Français</button><button data-v="zh">中文</button></div>
+    <div class="seg langseg" style="margin-bottom:10px"><button data-v="en">English</button><button data-v="fr">Français</button><button data-v="zh">中文</button></div>
+    <div class="opt" style="justify-content:center;gap:12px"><span data-i18n="sound"></span>
+      <div class="seg" id="menuSound"><button data-v="on" data-i18n="on"></button><button data-v="off" data-i18n="off"></button></div></div>
+    <div class="menurules"><h4 data-i18n="rulesNow"></h4><div id="menuRules"></div></div>
     <div class="row-btns" style="justify-content:center">
       <button class="btn primary" id="resumeBtn" data-i18n="resume"></button>
       <button class="btn" id="restartBtn" data-i18n="restart"></button>
@@ -865,6 +902,71 @@
     lastCardBtn: 'Last card!', calledBtn: 'Called ✓', keepPass: 'Keep & pass', endTurn: 'End turn',
     colors: { sun: 'Sun', leaf: 'Leaf', wave: 'Plum', ember: 'Rose' },
     kinds: { skip: 'Skip', rev: 'Reverse', draw2: '+2', wild: 'Wild', wild4: 'Wild +4' },
+    houseRules: 'House rules',
+    rulesIntro: 'Pick a style before you deal. Everyone at the table should agree on these — they can’t change mid-game.',
+    presets: { classic: 'Classic', tournament: 'Tournament', party: 'Party', chaos: 'Chaos', custom: 'Custom' },
+    presetDesc: {
+      classic: 'Standard play: nothing stacks, +4 only when you have no matching colour.',
+      tournament: 'Classic, but any +4 can be challenged, and the match goes to the first to 500 points.',
+      party: 'Stack +2 and +4 and dodge them with Skip or Reverse, draw until you can play, 7 swaps and 0 rotates, play doubles, finish on a number.',
+      chaos: 'Everything on: stacking, dodging, +4 any time, forced plays, 7-0, doubles, no finishing on a wild, 10 cards each.',
+      custom: 'Your own mix — see the details below.'
+    },
+    standardRules: 'Standard rules.',
+    customize: 'Adjust each rule',
+    alwaysTitle: 'Always true here',
+    alwaysNote: 'A +2 or +4 played as your last card still makes the next player draw (it adds to your score). The +4 colour limit doesn’t apply when you stack it. A Wild played as your last card needs no colour. If nobody can play or draw for two full rounds, the hand with the fewest points wins.',
+    rulesNow: 'Rules this game',
+    rule: {
+      stack: { label: 'Stack +2 / +4', help: 'When a draw card hits you, play another one to pass the growing total to the next player.',
+        opts: { off: 'No', same: 'Same kind', mixed: 'Mix +2 and +4' } },
+      deflect: { label: 'Dodge with Skip / Reverse', help: 'Only with stacking. A Skip of the current colour passes the stack on; a Reverse sends it back.',
+        opts: { 'false': 'No', 'true': 'Yes' } },
+      wild4: { label: 'Wild +4', help: 'Challenge: the next player may call a bluff. If you held the current colour you draw 4; if not, they draw 6.',
+        opts: { restricted: 'No matching colour', anytime: 'Any time', challenge: 'Can be challenged' } },
+      drawMode: { label: 'When you draw', help: 'Draw a single card, or keep drawing until one fits.',
+        opts: { one: 'One card', untilPlayable: 'Until one fits' } },
+      drawnPlay: { label: 'A drawn card that fits', help: 'Whether you may, must, or can’t play the card you just drew.',
+        opts: { optional: 'May play', forced: 'Must play', never: 'Keep it' } },
+      mustPlay: { label: 'Must play if you can', help: 'No drawing on purpose while you hold a playable card.',
+        opts: { 'false': 'No', 'true': 'Yes' } },
+      finish: { label: 'Your last card may be', help: 'If your last card isn’t allowed, you draw instead.',
+        opts: { any: 'Anything', noWild: 'Not a wild', noAction: 'A number' } },
+      sevenZero: { label: '7 swaps, 0 rotates', help: 'A 7 swaps hands with a player you pick; a 0 makes everyone pass their hand along.',
+        opts: { 'false': 'No', 'true': 'Yes' } },
+      multiples: { label: 'Play doubles', help: 'After a number, also play your other cards of that number in the same turn. The last sets the colour.',
+        opts: { 'false': 'No', 'true': 'Yes' } },
+      rev2: { label: 'Reverse with 2 players', help: 'Acts like a Skip (you go again), or simply turns play around.',
+        opts: { skip: 'Like Skip', reverse: 'Just reverses' } },
+      opening: { label: 'Opening card', help: 'Apply the first card’s effect, or always start on a number.',
+        opts: { apply: 'Effect applies', number: 'Always a number' } },
+      handSize: { label: 'Cards dealt', help: 'How many cards each player starts with.',
+        opts: { '7': '7', '5': '5', '10': '10' } },
+      target: { label: 'Match', help: 'The round winner scores everyone else’s cards: numbers at face value, actions 20, wilds 50.',
+        opts: { '0': 'Single rounds', '200': 'First to 200', '500': 'First to 500' } },
+      callRule: { label: '“Last card!” call', help: 'Tap the button when you go down to one card, or draw 2.',
+        opts: { 'true': 'On', 'false': 'Off' } }
+    },
+    sound: 'Sound',
+    watchBots: 'Watch bots play',
+    watchHint: 'Sit back: everyone at the table is played by a bot, hands face up, and a new round deals itself.',
+    watching: 'Watching',
+    nextRoundSoon: 'Next round deals in a moment…',
+    takeN: function (n) { return 'Take ' + n; },
+    challengeBtn: 'Challenge',
+    doneBtn: 'Done',
+    stPending: function (n) { return '+' + n + ' is coming at you. Stack on it or take it.'; },
+    stPendingCh: function (n) { return '+' + n + ' on you. Take it, or challenge if you think it was a bluff.'; },
+    stChain: function (v) { return 'Play another ' + v + ', or tap Done.'; },
+    stMustPlayDrawn: 'It fits, so you must play it.',
+    pickPlayer: 'Swap hands with…',
+    pickPlayerHint: 'Pick the player whose hand you take.',
+    stalemateSub: 'Nobody could move, so the lowest hand wins.',
+    roundPts: function (n) { return '+' + n + ' points this round'; },
+    totalOf: function (n, t) { return n + ' / ' + t; },
+    matchWinsTitle: function (name) { return name + ' wins the match!'; },
+    newMatch: 'New match',
+    nextRound: 'Next round',
     card: function (col, what) { return col + ' ' + what; },
     log: {
       opening: function (e) { return 'Opening card: ' + e.card + '.'; },
@@ -940,6 +1042,71 @@
     lastCardBtn: 'Dernière carte !', calledBtn: 'Annoncé ✓', keepPass: 'Garder et passer', endTurn: 'Fin du tour',
     colors: { sun: 'Soleil', leaf: 'Feuille', wave: 'Prune', ember: 'Rose' },
     kinds: { skip: 'Passe', rev: 'Inversion', draw2: '+2', wild: 'Joker', wild4: 'Joker +4' },
+    houseRules: 'Règles maison',
+    rulesIntro: 'Choisissez un style avant de distribuer. Tout le monde à table doit être d’accord : elles ne peuvent pas changer en cours de partie.',
+    presets: { classic: 'Classique', tournament: 'Tournoi', party: 'Fête', chaos: 'Chaos', custom: 'Perso' },
+    presetDesc: {
+      classic: 'Jeu standard : rien ne se cumule, le Joker +4 seulement sans la couleur demandée.',
+      tournament: 'Comme le classique, mais tout Joker +4 peut être contesté, et la manche revient au premier à 500 points.',
+      party: 'Cumulez les +2 et +4 et esquivez-les avec Passe ou Inversion, piochez jusqu’à pouvoir jouer, le 7 échange et le 0 fait tourner, jouez les doubles, finissez sur un chiffre.',
+      chaos: 'Tout est activé : cumul, esquive, +4 à tout moment, jeu forcé, 7-0, doubles, pas de fin sur un joker, 10 cartes chacun.',
+      custom: 'Votre propre mélange — voir le détail ci-dessous.'
+    },
+    standardRules: 'Règles standard.',
+    customize: 'Régler chaque règle',
+    alwaysTitle: 'Toujours vrai ici',
+    alwaysNote: 'Un +2 ou un +4 joué en dernière carte fait quand même piocher le joueur suivant (cela s’ajoute à votre score). La limite de couleur du +4 ne s’applique pas quand vous le cumulez. Un Joker joué en dernière carte n’a pas besoin de couleur. Si personne ne peut jouer ni piocher pendant deux tours complets, la main avec le moins de points gagne.',
+    rulesNow: 'Règles de cette partie',
+    rule: {
+      stack: { label: 'Cumuler +2 / +4', help: 'Quand une carte de pioche vous vise, jouez-en une autre pour passer le total grandissant au joueur suivant.',
+        opts: { off: 'Non', same: 'Même type', mixed: 'Mixte +2 et +4' } },
+      deflect: { label: 'Esquive : Passe / Inversion', help: 'Seulement avec le cumul. Une Passe de la couleur en cours transmet la pile ; une Inversion la renvoie.',
+        opts: { 'false': 'Non', 'true': 'Oui' } },
+      wild4: { label: 'Joker +4', help: 'Contestation : le joueur suivant peut crier au bluff. Si vous aviez la couleur en cours, vous piochez 4 ; sinon, il en pioche 6.',
+        opts: { restricted: 'Sans la couleur', anytime: 'À tout moment', challenge: 'Contestable' } },
+      drawMode: { label: 'Quand vous piochez', help: 'Piocher une seule carte, ou continuer jusqu’à en avoir une jouable.',
+        opts: { one: 'Une carte', untilPlayable: 'Jusqu’à jouable' } },
+      drawnPlay: { label: 'Carte piochée jouable', help: 'Si vous pouvez, devez ou ne pouvez pas jouer la carte que vous venez de piocher.',
+        opts: { optional: 'Facultatif', forced: 'Obligatoire', never: 'On la garde' } },
+      mustPlay: { label: 'Jouer si possible', help: 'Interdit de piocher exprès quand vous avez une carte jouable.',
+        opts: { 'false': 'Non', 'true': 'Oui' } },
+      finish: { label: 'Dernière carte autorisée', help: 'Si votre dernière carte n’est pas permise, vous piochez à la place.',
+        opts: { any: 'Toute carte', noWild: 'Pas un joker', noAction: 'Un chiffre' } },
+      sevenZero: { label: '7 échange, 0 tourne', help: 'Un 7 échange votre main avec un joueur de votre choix ; un 0 fait passer toutes les mains au voisin.',
+        opts: { 'false': 'Non', 'true': 'Oui' } },
+      multiples: { label: 'Jouer les doubles', help: 'Après un chiffre, jouez aussi vos autres cartes de ce chiffre dans le même tour. La dernière fixe la couleur.',
+        opts: { 'false': 'Non', 'true': 'Oui' } },
+      rev2: { label: 'Inversion à 2 joueurs', help: 'Agit comme une Passe (vous rejouez), ou inverse simplement le sens.',
+        opts: { skip: 'Comme Passe', reverse: 'Inverse le sens' } },
+      opening: { label: 'Première carte', help: 'Appliquer l’effet de la première carte, ou toujours commencer sur un chiffre.',
+        opts: { apply: 'Effet appliqué', number: 'Toujours un chiffre' } },
+      handSize: { label: 'Cartes distribuées', help: 'Nombre de cartes avec lesquelles chaque joueur commence.',
+        opts: { '7': '7', '5': '5', '10': '10' } },
+      target: { label: 'Match', help: 'Le vainqueur de la manche marque les cartes des autres : chiffres à leur valeur, actions 20, jokers 50.',
+        opts: { '0': 'Manche unique', '200': 'Premier à 200', '500': 'Premier à 500' } },
+      callRule: { label: 'Appel « Dernière carte ! »', help: 'Touchez le bouton quand il ne vous reste qu’une carte, sinon piochez 2.',
+        opts: { 'true': 'Activé', 'false': 'Désactivé' } }
+    },
+    sound: 'Son',
+    watchBots: 'Regarder les bots jouer',
+    watchHint: 'Détendez-vous : tous les joueurs sont des bots, mains visibles, et une nouvelle manche se distribue toute seule.',
+    watching: 'Spectateur',
+    nextRoundSoon: 'Prochaine manche dans un instant…',
+    takeN: function (n) { return 'Piocher ' + n; },
+    challengeBtn: 'Contester',
+    doneBtn: 'Terminé',
+    stPending: function (n) { return '+' + n + ' vous arrive dessus. Cumulez ou piochez.'; },
+    stPendingCh: function (n) { return '+' + n + ' sur vous. Piochez, ou contestez si vous pensez à un bluff.'; },
+    stChain: function (v) { return 'Jouez encore un ' + v + ', ou touchez Terminé.'; },
+    stMustPlayDrawn: 'Elle est jouable, vous devez la jouer.',
+    pickPlayer: 'Échanger les mains avec…',
+    pickPlayerHint: 'Choisissez le joueur dont vous prenez la main.',
+    stalemateSub: 'Personne ne pouvait jouer : la plus petite main gagne.',
+    roundPts: function (n) { return '+' + n + ' points cette manche'; },
+    totalOf: function (n, t) { return n + ' / ' + t; },
+    matchWinsTitle: function (name) { return name + ' remporte le match !'; },
+    newMatch: 'Nouveau match',
+    nextRound: 'Manche suivante',
     card: function (col, what) { return what + ' ' + col; },
     log: {
       opening: function (e) { return 'Carte de départ : ' + e.card + '.'; },
@@ -1015,6 +1182,71 @@
     lastCardBtn: '最后一张！', calledBtn: '已喊 ✓', keepPass: '留牌并跳过', endTurn: '结束回合',
     colors: { sun: '太阳', leaf: '叶子', wave: '梅子', ember: '玫瑰' },
     kinds: { skip: '跳过', rev: '反转', draw2: '+2', wild: '万能牌', wild4: '万能 +4' },
+    houseRules: '自定规则',
+    rulesIntro: '发牌前先选好玩法。桌上所有人都应同意，对局中途不能更改。',
+    presets: { classic: '经典', tournament: '竞赛', party: '派对', chaos: '混乱', custom: '自定义' },
+    presetDesc: {
+      classic: '标准玩法：不叠加，万能 +4 只能在没有对应颜色时出。',
+      tournament: '同经典，但任何万能 +4 都可被质疑，先到 500 分者赢得比赛。',
+      party: '可叠加 +2 和 +4，也可用跳过或反转化解；摸牌直到能出，7 换牌、0 轮转，可出对子，必须以数字牌收尾。',
+      chaos: '全部开启：叠加、化解、随时万能 +4、强制出牌、7-0、对子、不能以万能牌收尾，每人 10 张。',
+      custom: '你自己的组合，详见下方。'
+    },
+    standardRules: '标准规则。',
+    customize: '逐项调整规则',
+    alwaysTitle: '本局始终有效',
+    alwaysNote: '最后一张牌打出 +2 或 +4，下家仍然要摸牌（计入你的得分）。叠加 +4 时不受颜色限制。最后一张出万能牌无需选色。若所有人整整两轮都无法出牌或摸牌，则手牌分数最少者获胜。',
+    rulesNow: '本局规则',
+    rule: {
+      stack: { label: '叠加 +2 / +4', help: '被 +2 或 +4 打中时，可以再出一张叠上去，把累计张数转给下一位。',
+        opts: { off: '否', same: '同类', mixed: '+2 +4 混叠' } },
+      deflect: { label: '用跳过/反转化解', help: '仅在可叠加时有效。出当前颜色的跳过可把累计转给下家；出反转则退回给上家。',
+        opts: { 'false': '否', 'true': '是' } },
+      wild4: { label: '万能 +4', help: '质疑：下家可质疑你诈唬。若你手上有当前颜色，你摸 4 张；否则质疑者摸 6 张。',
+        opts: { restricted: '无同色才可出', anytime: '随时可出', challenge: '可被质疑' } },
+      drawMode: { label: '摸牌方式', help: '只摸一张，或一直摸到有牌可出。',
+        opts: { one: '一张', untilPlayable: '摸到能出' } },
+      drawnPlay: { label: '摸到可出的牌', help: '刚摸到的牌，可以出、必须出，还是不能出。',
+        opts: { optional: '可出', forced: '必须出', never: '留在手中' } },
+      mustPlay: { label: '有牌必须出', help: '手上有可出的牌时，不能故意摸牌。',
+        opts: { 'false': '否', 'true': '是' } },
+      finish: { label: '最后一张可以是', help: '若最后一张不被允许，则改为摸牌。',
+        opts: { any: '任意牌', noWild: '非万能牌', noAction: '数字牌' } },
+      sevenZero: { label: '7 换牌，0 轮转', help: '出 7 可与指定玩家交换手牌；出 0 则所有人把手牌传给下家。',
+        opts: { 'false': '否', 'true': '是' } },
+      multiples: { label: '可出对子', help: '出一张数字牌后，可在同一回合再出手中相同数字的牌，以最后一张定色。',
+        opts: { 'false': '否', 'true': '是' } },
+      rev2: { label: '两人时的反转', help: '当作跳过（你再出一次），或只是改变方向。',
+        opts: { skip: '当作跳过', reverse: '仅反转' } },
+      opening: { label: '起始牌', help: '首张牌的效果是否生效，或始终以数字牌开局。',
+        opts: { apply: '效果生效', number: '必为数字' } },
+      handSize: { label: '起始手牌数', help: '每位玩家开局的手牌张数。',
+        opts: { '7': '7', '5': '5', '10': '10' } },
+      target: { label: '比赛', help: '本轮赢家得到其他人手牌的分数：数字牌按面值，功能牌 20，万能牌 50。',
+        opts: { '0': '单轮', '200': '先到 200', '500': '先到 500' } },
+      callRule: { label: '“最后一张！”喊话', help: '只剩一张牌时点按按钮，否则罚摸 2 张。',
+        opts: { 'true': '开', 'false': '关' } }
+    },
+    sound: '声音',
+    watchBots: '观看机器人对局',
+    watchHint: '放松观战：桌上所有人都由机器人扮演，手牌公开，新一轮自动发牌。',
+    watching: '观战中',
+    nextRoundSoon: '稍后自动发下一轮…',
+    takeN: function (n) { return '摸 ' + n + ' 张'; },
+    challengeBtn: '质疑',
+    doneBtn: '完成',
+    stPending: function (n) { return '+' + n + ' 向你袭来。叠加，或摸牌。'; },
+    stPendingCh: function (n) { return '+' + n + ' 落在你身上。摸牌，或若认为是诈唬就质疑。'; },
+    stChain: function (v) { return '再出一张 ' + v + '，或点“完成”。'; },
+    stMustPlayDrawn: '这张牌能出，必须打出。',
+    pickPlayer: '与谁交换手牌…',
+    pickPlayerHint: '选择要拿走其手牌的玩家。',
+    stalemateSub: '无人能出牌，手牌最少者获胜。',
+    roundPts: function (n) { return '本轮 +' + n + ' 分'; },
+    totalOf: function (n, t) { return n + ' / ' + t; },
+    matchWinsTitle: function (name) { return name + ' 赢得比赛！'; },
+    newMatch: '新比赛',
+    nextRound: '下一轮',
     card: function (col, what) { return col + ' ' + what; },
     log: {
       opening: function (e) { return '起始牌：' + e.card + '。'; },
@@ -1079,8 +1311,13 @@
 
   // ---------- persisted setup (per-device convenience only) ----------
   // An empty name means "use this language's default name" (shown as the placeholder).
-  var cfg = { players: [{ name: '', isBot: false }, { name: '', isBot: true }, { name: '', isBot: true }, { name: '', isBot: true }], call: 'on', speed: 'normal', lang: null };
+  var cfg = { players: [{ name: '', isBot: false }, { name: '', isBot: true }, { name: '', isBot: true }, { name: '', isBot: true }], speed: 'normal', sound: 'on', lang: null, rules: null };
   try { var saved = JSON.parse(localStorage.getItem('lastcard.cfg')); if (saved && saved.players && saved.players.length >= 2) cfg = saved; } catch (e) {}
+  // Older saves had only the call rule as "call: on/off"; fold it into the rules and fill in the rest.
+  if (!cfg.rules) cfg.rules = { callRule: cfg.call !== 'off' };
+  cfg.rules = E.normalizeRules(cfg.rules);
+  if (cfg.sound !== 'off') cfg.sound = 'on';
+  if (!SPEED[cfg.speed]) cfg.speed = 'normal';
   // Older saves stored English default names as typed names; clear them so each language shows its own defaults.
   var OLD_DEFAULTS = /^(You|Player \d+|Mochi|Pip|Biscuit|Juniper|Ziggy|Olive|Turnip|Bot \d+)$/;
   cfg.players.forEach(function (p) { if (OLD_DEFAULTS.test(p.name || '')) p.name = ''; });
@@ -1112,7 +1349,8 @@
     applyStatic(); renderSetup(); render();
     if (G && !$('handoff').classList.contains('hidden')) fillHandoff();
     if (G && !$('over').classList.contains('hidden')) fillOver();
-    if (pendingWild && !$('picker').classList.contains('hidden')) openPicker(pendingWild);
+    if (pendingWild && !$('picker').classList.contains('hidden')) (pendingWild.target ? openTarget : openPicker)(pendingWild.card);
+    if (G && !$('menu').classList.contains('hidden')) renderMenuRules();
   }
   function applyStatic() {
     document.documentElement.lang = T.htmlLang;
@@ -1174,7 +1412,127 @@
     $('addHuman').disabled = full; $('addBot').disabled = full;
     var humans = cfg.players.filter(function (p) { return !p.isBot; }).length, bots = cfg.players.length - humans;
     $('phint').textContent = humans === 0 ? T.hintBotsOnly : humans === 1 ? T.hintSolo(bots) : T.hintMulti(humans, bots);
-    setSeg('optCall', cfg.call); setSeg('optSpeed', cfg.speed);
+    setSeg('optSound', cfg.sound); setSeg('optSpeed', cfg.speed);
+    renderRules();
+  }
+
+  // ---------- house rules ----------
+  var RULE_ORDER = ['stack', 'deflect', 'wild4', 'drawMode', 'drawnPlay', 'mustPlay', 'finish', 'sevenZero', 'multiples', 'rev2', 'opening', 'handSize', 'target', 'callRule'];
+  function optName(k, v) { return T.rule[k].opts[String(v)]; }
+  function renderRules() {
+    var r = cfg.rules, preset = E.matchPreset(r) || 'custom';
+    var chips = $('presetChips'); chips.innerHTML = '';
+    Object.keys(E.PRESETS).concat(['custom']).forEach(function (name) {
+      var b = document.createElement('button'); b.textContent = T.presets[name];
+      if (name === preset) b.className = 'on';
+      if (name === 'custom') { b.onclick = function () { $('ruleDetails').open = true; }; if (name !== preset) b.style.display = 'none'; }
+      else b.onclick = function () { cfg.rules = E.presetRules(name); saveCfg(); renderRules(); };
+      chips.appendChild(b);
+    });
+    // Summary: what differs from Classic, in plain words.
+    var base = E.presetRules('classic');
+    var diffs = RULE_ORDER.filter(function (k) { return r[k] !== base[k]; }).map(function (k) { return T.rule[k].label + ' (' + optName(k, r[k]) + ')'; });
+    $('ruleSummary').textContent = preset === 'custom' ? diffs.join(' · ') : T.presetDesc[preset];
+    var list = $('ruleList'); list.innerHTML = '';
+    RULE_ORDER.forEach(function (k) {
+      var row = document.createElement('div'); row.className = 'ruleopt';
+      if (k === 'deflect' && r.stack === 'off') row.classList.add('off');
+      var l = document.createElement('div'); l.className = 'lbl'; l.textContent = T.rule[k].label;
+      var h = document.createElement('small'); h.textContent = T.rule[k].help;
+      var seg = document.createElement('div'); seg.className = 'seg';
+      E.RULE_OPTIONS[k].forEach(function (v) {
+        var b = document.createElement('button'); b.textContent = optName(k, v);
+        if (r[k] === v) b.className = 'on';
+        b.disabled = k === 'deflect' && r.stack === 'off';
+        b.onclick = function () { var nr = Object.assign({}, cfg.rules); nr[k] = v; cfg.rules = E.normalizeRules(nr); saveCfg(); renderRules(); };
+        seg.appendChild(b);
+      });
+      row.appendChild(l); row.appendChild(h); row.appendChild(seg); list.appendChild(row);
+    });
+  }
+  function renderMenuRules() {
+    var box = $('menuRules'); box.innerHTML = '';
+    if (!G) return;
+    var r = G.rules, preset = E.matchPreset(r) || 'custom';
+    var head = document.createElement('div');
+    var a = document.createElement('span'); a.textContent = T.houseRules;
+    var b = document.createElement('b'); b.textContent = T.presets[preset];
+    head.appendChild(a); head.appendChild(b); box.appendChild(head);
+    RULE_ORDER.forEach(function (k) {
+      if (k === 'deflect' && r.stack === 'off') return;
+      var d = document.createElement('div');
+      var x = document.createElement('span'); x.textContent = T.rule[k].label;
+      var y = document.createElement('b'); y.textContent = optName(k, r[k]);
+      d.appendChild(x); d.appendChild(y); box.appendChild(d);
+    });
+  }
+
+  // ---------- sound (synthesised, no files) ----------
+  var SFX = (function () {
+    var ctx = null;
+    function ac() {
+      if (cfg.sound !== 'on') return null;
+      try {
+        if (!ctx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); }
+        if (ctx.state === 'suspended') ctx.resume();
+      } catch (e) { return null; }
+      return ctx;
+    }
+    function tone(f, t0, dur, type, vol, f2) {
+      var c = ac(); if (!c) return;
+      var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    function noise(t0, dur, vol, hp) {
+      var c = ac(); if (!c) return;
+      var len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + t0;
+      src.buffer = buf; f.type = 'highpass'; f.frequency.value = hp || 1800; g.gain.value = vol || 0.12;
+      src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+    }
+    var S = {
+      play: function () { noise(0, 0.05, 0.16, 2200); tone(420, 0, 0.07, 'triangle', 0.07, 300); },
+      draw: function () { noise(0, 0.09, 0.08, 900); tone(240, 0.01, 0.1, 'sine', 0.06, 180); },
+      action: function () { tone(520, 0, 0.08, 'square', 0.05); tone(780, 0.08, 0.1, 'square', 0.05); },
+      hit: function () { tone(330, 0, 0.28, 'sawtooth', 0.06, 110); },
+      wild: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.055, 0.16, 'triangle', 0.07); }); },
+      call: function () { tone(988, 0, 0.25, 'sine', 0.12); tone(1319, 0.06, 0.3, 'sine', 0.08); },
+      buzz: function () { tone(140, 0, 0.3, 'square', 0.06, 110); },
+      swap: function () { tone(300, 0, 0.3, 'sine', 0.08, 900); noise(0.05, 0.2, 0.05, 1200); },
+      turn: function () { tone(660, 0, 0.12, 'sine', 0.07); tone(880, 0.1, 0.16, 'sine', 0.07); },
+      deal: function () { for (var i = 0; i < 5; i++) noise(i * 0.06, 0.04, 0.1, 2400); },
+      win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.09, 0.3, 'triangle', 0.09); }); }
+    };
+    return { play: function (name) { if (S[name]) try { S[name](); } catch (e) {} }, unlock: ac };
+  })();
+  var lastLog = null;
+  // Sounds for whatever happened since we last looked at the log (bots and people alike).
+  function sfxSinceLast() {
+    if (!G) return;
+    var i = G.log.lastIndexOf(lastLog), fresh = G.log.slice(i + 1);
+    lastLog = G.log[G.log.length - 1];
+    var names = [];
+    fresh.forEach(function (e) {
+      var n = null;
+      if (e.k === 'played') n = e.card.kind === 'num' ? 'play' : (e.card.kind === 'wild' || e.card.kind === 'wild4') ? 'wild' : 'action';
+      else if (e.k === 'drawsSkipped' || e.k === 'mustDraw') n = 'hit';
+      else if (/^drew/.test(e.k)) n = 'draw';
+      else if (e.k === 'called') n = 'call';
+      else if (e.k === 'forgot' || e.k === 'challengeWon' || e.k === 'challengeLost') n = 'buzz';
+      else if (e.k === 'swapped' || e.k === 'rotated') n = 'swap';
+      else if (e.k === 'deflected' || e.k === 'bounced') n = 'action';
+      else if (e.k === 'won' || e.k === 'stalemate') n = 'win';
+      if (n && names.indexOf(n) < 0) names.push(n);
+    });
+    names.slice(0, 3).forEach(function (n, k) { setTimeout(function () { SFX.play(n); }, k * 140); });
   }
   function setSeg(id, v) { Array.prototype.forEach.call($(id).children, function (b) { b.className = b.dataset.v === v ? 'on' : ''; }); }
   function bindSeg(id, key) {
@@ -1182,7 +1540,10 @@
   }
   $('addHuman').onclick = function () { cfg.players.push({ name: '', isBot: false }); saveCfg(); renderSetup(); };
   $('addBot').onclick = function () { cfg.players.push({ name: '', isBot: true }); saveCfg(); renderSetup(); };
-  bindSeg('optCall', 'call'); bindSeg('optSpeed', 'speed');
+  bindSeg('optSound', 'sound'); bindSeg('optSpeed', 'speed');
+  Array.prototype.forEach.call($('menuSound').children, function (b) {
+    b.onclick = function () { cfg.sound = b.dataset.v; saveCfg(); setSeg('menuSound', cfg.sound); setSeg('optSound', cfg.sound); SFX.play('play'); };
+  });
 
   // ---------- game state ----------
   var G = null;          // engine state
@@ -1193,24 +1554,35 @@
   var wins = {};         // name -> wins this session
   var pendingWild = null;
   var prevTop = null;
-  var hold = null;       // {who, id}: drawn card that didn't fit, shown until 'End turn'
+  var hold = null;       // {who, ids}: drawn cards that ended the turn, shown until 'End turn'
+  var spectate = false;  // everyone is a bot: show the current hand face up and deal on by itself
+  var match = {};        // name -> points, when playing to a target
+  var matchWinner = null;
+  var lastTurnPing = -1;
   var handViewer = null; // whose hand the scroll position belongs to
 
   function humanIdx() { return G.players.map(function (p, i) { return p.isBot ? -1 : i; }).filter(function (i) { return i >= 0; }); }
   function multiHuman() { return humanIdx().length > 1; }
 
-  function startGame() {
+  /** mode: 'new' (from setup: fresh scores), 'watch' (all bots, from setup), or 'again' (keep scores). */
+  function startGame(mode) {
+    if (mode === 'new' || mode === 'watch') { match = {}; wins = {}; matchWinner = null; spectate = mode === 'watch'; }
+    if (matchWinner) { match = {}; matchWinner = null; }
+    SFX.unlock();
     var names = {};
     var specs = cfg.players.map(function (p, i) {
       var nm = (p.name || '').trim() || defaultName(p, i);
       while (names[nm]) nm += '′';
       names[nm] = 1;
-      return { name: nm, isBot: p.isBot };
+      return { name: nm, isBot: spectate || p.isBot };
     });
-    G = E.newGame(specs, { callRule: cfg.call === 'on' });
+    if (specs.every(function (p) { return p.isBot; })) spectate = true;
+    G = E.newGame(specs, { rules: cfg.rules });
     var hs = humanIdx();
     viewer = hs.length === 1 ? hs[0] : null;
-    called = false; paused = false; prevTop = null; hold = null; handViewer = null;
+    called = false; paused = false; prevTop = null; hold = null; handViewer = null; pendingWild = null;
+    lastLog = G.log[G.log.length - 1]; lastTurnPing = -1;
+    SFX.play('deal');
     ['handoff', 'picker', 'over', 'menu'].forEach(function (id) { $(id).classList.add('hidden'); });
     $('setup').classList.add('hidden'); $('game').classList.remove('hidden');
     step();
@@ -1219,14 +1591,16 @@
   // Drive the game forward: schedule bots, show handoffs.
   function step() {
     clearTimeout(timer);
+    sfxSinceLast();
     render();
     if (paused || hold) return;
-    if (G.phase === 'over') { timer = setTimeout(showOver, 700); return; }
+    if (G.phase === 'over') { timer = setTimeout(showOver, 900); return; }
     var cur = G.current, pl = G.players[cur];
+    if (!pl.isBot && !multiHuman() && lastTurnPing !== G.turn) { lastTurnPing = G.turn; setTimeout(function () { SFX.play('turn'); }, 250); }
     if (pl.isBot) {
       if (multiHuman()) viewer = null;
       render();
-      var delay = SPEED[cfg.speed] * (G.phase === 'drawn' ? 0.6 : 1);
+      var delay = SPEED[cfg.speed] * (G.phase === 'drawn' || G.phase === 'chain' ? 0.6 : 1);
       timer = setTimeout(function () {
         if (paused || !G || G.current !== cur) return;
         var r = E.applyMove(G, cur, E.botMove(G, cur));
@@ -1249,6 +1623,7 @@
   $('revealBtn').onclick = function () {
     $('handoff').classList.add('hidden');
     viewer = G.current; render();
+    SFX.play('turn');
   };
 
   function afterHumanAction(who) {
@@ -1260,35 +1635,56 @@
   // ---------- human actions ----------
   function myTurn() { return G && G.phase !== 'over' && !paused && viewer === G.current && !G.players[G.current].isBot; }
 
+  function legal() { return myTurn() ? E.legalMoves(G, viewer) : []; }
+  function can(type) { return legal().some(function (m) { return m.type === type; }); }
   function onCard(card) {
     if (!myTurn() || !E.canPlay(G, viewer, card)) return;
-    var hand = G.players[viewer].hand;
-    if ((card.kind === 'wild' || card.kind === 'wild4') && hand.length > 1) { openPicker(card); return; }
+    var m = legal().filter(function (x) { return x.cardId === card.id; })[0];
+    if (m.needsColor) { openPicker(card); return; }
+    if (m.needsTarget) { openTarget(card); return; }
     doPlay(card.id, null);
   }
-  function doPlay(id, color) {
+  function doPlay(id, color, target) {
     var who = viewer;
-    var r = E.play(G, who, id, color, called);
+    var r = E.play(G, who, id, color, called, target);
     if (!r.ok) { console.warn(r.error); return; }
     afterHumanAction(who);
   }
-  $('drawPile').onclick = function () {
-    if (!myTurn() || G.phase !== 'play') return;
-    var who = viewer;
-    var r = E.draw(G, who);
-    if (G.current === who && G.phase === 'drawn') { render(); return; }
-    if (r.card && multiHuman()) { hold = { who: who, id: r.card.id }; called = false; render(); return; }
+  // A move that hands the turn on after cards arrive: in pass-and-play keep them on screen until "End turn".
+  function holdOrGo(who, cards) {
+    if (G.phase !== 'over' && G.current !== who && cards && cards.length && multiHuman()) {
+      hold = { who: who, ids: cards.map(function (c) { return c.id; }) }; called = false; step(); return;
+    }
     afterHumanAction(who);
+  }
+  $('drawPile').onclick = function () {
+    if (!myTurn()) return;
+    var who = viewer, r;
+    if (can('take')) { r = E.take(G, who); holdOrGo(who, r.cards); return; }
+    if (!can('draw')) return;
+    r = E.draw(G, who);
+    if (G.current === who && G.phase === 'drawn') { sfxSinceLast(); render(); return; }
+    holdOrGo(who, r.cards);
   };
   $('passBtn').onclick = function () {
     if (hold) { var h = hold.who; hold = null; afterHumanAction(h); return; }
-    if (!myTurn() || G.phase !== 'drawn') return;
-    var who = viewer; E.pass(G, who); afterHumanAction(who);
+    if (!myTurn()) return;
+    var who = viewer, r;
+    if (can('take')) { r = E.take(G, who); holdOrGo(who, r.cards); }
+    else if (can('endChain')) { E.endChain(G, who); afterHumanAction(who); }
+    else if (can('pass')) { E.pass(G, who); afterHumanAction(who); }
+  };
+  $('chBtn').onclick = function () {
+    if (!can('challenge')) return;
+    var who = viewer, r = E.challenge(G, who);
+    if (r.guilty) { sfxSinceLast(); render(); return; } // your turn goes on
+    holdOrGo(who, r.cards);
   };
   $('callBtn').onclick = function () { if (myTurn()) { called = !called; render(); } };
 
   function openPicker(card) {
-    pendingWild = card;
+    pendingWild = { card: card };
+    $('picker').querySelector('h3').textContent = T.pickColour;
     var counts = {};
     G.players[viewer].hand.forEach(function (c) { if (c.color && c.id !== card.id) counts[c.color] = (counts[c.color] || 0) + 1; });
     $('pickerHint').textContent = T.yourHandCounts + ' ' + E.COLORS.map(function (c) { return cname(c) + ' ' + (counts[c] || 0); }).join(' · ');
@@ -1296,7 +1692,22 @@
     E.COLORS.forEach(function (c) {
       var b = document.createElement('button'); b.className = 'swatch'; b.dataset.color = c;
       b.style.background = 'var(--' + c + ')'; b.innerHTML = SHAPE[c] + ' '; b.appendChild(document.createTextNode(cname(c)));
-      b.onclick = function () { $('picker').classList.add('hidden'); var w = pendingWild; pendingWild = null; doPlay(w.id, c); };
+      b.onclick = function () { $('picker').classList.add('hidden'); var w = pendingWild; pendingWild = null; doPlay(w.card.id, c); };
+      sw.appendChild(b);
+    });
+    $('picker').classList.remove('hidden');
+  }
+  function openTarget(card) {
+    pendingWild = { card: card, target: true };
+    $('picker').querySelector('h3').textContent = T.pickPlayer;
+    $('pickerHint').textContent = T.pickPlayerHint;
+    var sw = $('swatches'); sw.innerHTML = '';
+    G.players.forEach(function (p, i) {
+      if (i === viewer) return;
+      var b = document.createElement('button'); b.className = 'btn pickbtn';
+      b.style.gridColumn = '1 / -1';
+      b.textContent = (p.isBot ? '🤖 ' : '') + p.name + ' · ' + T.cards(p.hand.length);
+      b.onclick = function () { $('picker').classList.add('hidden'); var w = pendingWild; pendingWild = null; doPlay(w.card.id, null, i); };
       sw.appendChild(b);
     });
     $('picker').classList.remove('hidden');
@@ -1304,35 +1715,59 @@
   $('pickCancel').onclick = function () { pendingWild = null; $('picker').classList.add('hidden'); };
 
   // ---------- menu / game over ----------
-  $('menuBtn').onclick = function () { paused = true; clearTimeout(timer); applyStatic(); $('menu').classList.remove('hidden'); };
-  $('resumeBtn').onclick = function () { paused = false; $('menu').classList.add('hidden'); step(); };
-  $('restartBtn').onclick = function () { $('menu').classList.add('hidden'); startGame(); };
+  $('menuBtn').onclick = function () {
+    paused = true; clearTimeout(timer); applyStatic(); setSeg('menuSound', cfg.sound); renderMenuRules();
+    $('menu').classList.remove('hidden');
+  };
+  $('resumeBtn').onclick = function () {
+    paused = false; $('menu').classList.add('hidden');
+    if (G.phase === 'over') showOver(true); else step();
+  };
+  $('restartBtn').onclick = function () { $('menu').classList.add('hidden'); startGame('again'); };
   $('quitBtn').onclick = toSetup;
-  $('againBtn').onclick = startGame;
+  $('againBtn').onclick = function () { startGame('again'); };
   $('setupBtn').onclick = toSetup;
   function toSetup() {
-    clearTimeout(timer); G = null; hold = null; pendingWild = null;
+    clearTimeout(timer); G = null; hold = null; pendingWild = null; spectate = false;
     ['handoff', 'picker', 'over', 'menu'].forEach(function (id) { $(id).classList.add('hidden'); });
     $('game').classList.add('hidden'); $('setup').classList.remove('hidden'); renderSetup();
   }
-  function cardPoints(c) { return c.kind === 'num' ? c.value : (c.kind === 'wild' || c.kind === 'wild4') ? 50 : 20; }
-  function showOver() {
+  var counted = null; // the round already scored (showOver can run again after a pause)
+  function showOver(again) {
     var w = G.players[G.winner];
-    wins[w.name] = (wins[w.name] || 0) + 1;
+    if (counted !== G) {
+      counted = G;
+      wins[w.name] = (wins[w.name] || 0) + 1;
+      if (G.rules.target) {
+        match[w.name] = (match[w.name] || 0) + G.roundPoints;
+        if (match[w.name] >= G.rules.target) matchWinner = w.name;
+      }
+    }
     viewer = null; render();
     fillOver();
     $('over').classList.remove('hidden');
+    if (spectate) {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (!paused && G && G.phase === 'over' && spectate) startGame('again'); }, 4200);
+    }
   }
   function fillOver() {
-    $('overTitle').textContent = T.winsTitle(G.players[G.winner].name);
+    var tgt = G.rules.target;
+    $('overTitle').textContent = matchWinner ? T.matchWinsTitle(matchWinner) : T.winsTitle(G.players[G.winner].name);
+    var sub = G.endReason === 'stalemate' ? T.stalemateSub : T.overSub;
+    if (tgt) sub = T.roundPts(G.roundPoints) + ' · ' + sub;
+    if (spectate) sub = (tgt ? T.roundPts(G.roundPoints) + ' · ' : '') + T.nextRoundSoon;
+    $('overSub').textContent = sub;
+    $('againBtn').textContent = matchWinner ? T.newMatch : tgt ? T.nextRound : T.playAgain;
     var rows = G.players.map(function (p, i) {
-      return { name: p.name, won: wins[p.name] || 0, pts: p.hand.reduce(function (s, c) { return s + cardPoints(c); }, 0), win: i === G.winner };
-    }).sort(function (a, b) { return b.won - a.won || a.pts - b.pts; });
+      return { name: p.name, won: wins[p.name] || 0, total: match[p.name] || 0, pts: E.handPoints(p.hand), win: i === G.winner };
+    }).sort(function (a, b) { return tgt ? b.total - a.total || a.pts - b.pts : b.won - a.won || a.pts - b.pts; });
     $('scores').innerHTML = '';
     rows.forEach(function (r) {
       var d = document.createElement('div'); if (r.win) d.className = 'win';
       var a = document.createElement('span'); a.textContent = r.name;
-      var b = document.createElement('span'); b.textContent = T.winsCount(r.won) + (r.win ? '' : ' · ' + T.pts(r.pts));
+      var b = document.createElement('span');
+      b.textContent = (tgt ? T.totalOf(r.total, tgt) : T.winsCount(r.won)) + (r.win || !r.pts ? '' : ' · ' + T.pts(r.pts));
       d.appendChild(a); d.appendChild(b); $('scores').appendChild(d);
     });
   }
@@ -1384,16 +1819,23 @@
     $('dir').appendChild(document.createTextNode(G.direction === 1 ? T.clockwise : T.counter));
 
     var mine = myTurn();
-    $('drawPile').classList.toggle('can', mine && G.phase === 'play');
+    var lm = mine ? E.legalMoves(G, viewer) : [];
+    function has(t) { return lm.some(function (m) { return m.type === t; }); }
+    $('drawPile').classList.toggle('can', has('draw') || has('take'));
 
     // status + log
     var pl = G.players[G.current];
     var status;
     if (over) status = T.stWins(G.players[G.winner].name);
-    else if (hold) status = T.stHeld(cardName(G.players[hold.who].hand.filter(function (c) { return c.id === hold.id; })[0]));
+    else if (hold) {
+      var held = G.players[hold.who].hand.filter(function (c) { return hold.ids.indexOf(c.id) >= 0; });
+      status = held.length === 1 ? T.stHeld(cardName(held[0])) : T.endTurn;
+    }
     else if (pl.isBot) status = T.stThinking(pl.name);
     else if (!mine) status = T.stWaiting(pl.name);
-    else if (G.phase === 'drawn') status = T.stDrawnFits;
+    else if (G.pending) status = has('challenge') ? T.stPendingCh(G.pending.n) : T.stPending(G.pending.n);
+    else if (G.phase === 'chain') status = T.stChain(String(G.chainValue));
+    else if (G.phase === 'drawn') status = has('pass') ? T.stDrawnFits : T.stMustPlayDrawn;
     else status = multiHuman() ? T.stYourTurnName(pl.name) : T.stYourTurn;
     $('status').textContent = status;
     var lb = $('log'); lb.innerHTML = '';
@@ -1404,14 +1846,15 @@
     var keepScroll = handViewer === viewer ? hand.scrollLeft : 0;
     handViewer = viewer;
     hand.innerHTML = '';
-    if (viewer === null) {
+    var shownIdx = viewer !== null ? viewer : (spectate && !over ? G.current : null);
+    if (shownIdx === null) {
       $('who').textContent = '';
       var e = document.createElement('div'); e.className = 'hand-empty';
       e.textContent = over ? '' : multiHuman() ? T.handsHidden : '';
       hand.appendChild(e);
     } else {
-      var me = G.players[viewer];
-      $('who').textContent = (multiHuman() ? T.handOf(me.name) : T.yourHand) + ' · ' + me.hand.length;
+      var me = G.players[shownIdx];
+      $('who').textContent = (spectate ? T.watching + ' · ' + T.handOf(me.name) : multiHuman() ? T.handOf(me.name) : T.yourHand) + ' · ' + me.hand.length;
       var n = me.hand.length, avail = Math.max(260, hand.clientWidth - 32);
       // Overlap more as the hand grows so more cards fit; never less than 22px of each card showing.
       var shown = Math.max(22, Math.min(80, (avail - 74) / Math.max(1, n - 1)));
@@ -1420,7 +1863,8 @@
         var b = cardEl(c, 'button');
         var ok = mine && E.canPlay(G, viewer, c);
         b.classList.add(mine ? (ok ? 'ok' : 'no') : 'idle');
-        if ((mine && G.phase === 'drawn' && c.id === G.drawnCardId) || (hold && c.id === hold.id)) b.classList.add('drawn');
+        if (spectate) b.classList.add('spect');
+        if ((G.phase === 'drawn' && c.id === G.drawnCardId && (mine || spectate)) || (hold && hold.ids.indexOf(c.id) >= 0)) b.classList.add('drawn');
         b.disabled = !ok;
         b.onclick = function () { onCard(c); };
         hand.appendChild(b);
@@ -1429,13 +1873,15 @@
       var dEl = hand.querySelector('.drawn');
       if (dEl && dEl.scrollIntoView) dEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-    var showCall = mine && G.callRule && G.players[viewer].hand.length === 2;
+    var showCall = mine && G.rules.callRule && G.players[viewer].hand.length === 2 && has('play');
     $('callBtn').classList.toggle('hidden', !showCall);
     $('callBtn').classList.toggle('on', called);
     $('callBtn').textContent = called ? T.calledBtn : T.lastCardBtn;
-    $('passBtn').classList.toggle('hidden', !((mine && G.phase === 'drawn') || hold));
-    $('passBtn').textContent = hold ? T.endTurn : T.keepPass;
-    $('passBtn').dataset.mode = hold ? 'end' : 'keep';
+    $('chBtn').classList.toggle('hidden', !has('challenge'));
+    var mode = hold ? 'end' : has('take') ? 'take' : has('endChain') ? 'done' : has('pass') ? 'keep' : null;
+    $('passBtn').classList.toggle('hidden', !mode);
+    $('passBtn').textContent = mode === 'end' ? T.endTurn : mode === 'take' ? T.takeN(G.pending.n) : mode === 'done' ? T.doneBtn : T.keepPass;
+    $('passBtn').dataset.mode = mode || '';
   }
 
   var ORDER = { sun: 0, leaf: 1, wave: 2, ember: 3 };
@@ -1447,7 +1893,8 @@
     });
   }
 
-  $('start').onclick = startGame;
+  $('start').onclick = function () { startGame('new'); };
+  $('watchBtn').onclick = function () { startGame('watch'); };
   applyStatic();
   renderSetup();
   // Hooks for the native iOS shell and for debugging in the console.
