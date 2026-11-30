@@ -9,7 +9,7 @@
   :root {
     --bg: #14201d; --felt: #1c2f2a; --felt-2: #233a34; --ink: #f3ece0; --muted: #a9b5ae;
     --line: rgba(243, 236, 224, .14); --accent: #f0b35a;
-    --sun: #e0a028; --leaf: #3f9a5c; --wave: #3d74c9; --ember: #cf4b4b; --wild: #2b2533;
+    --sun: #e2782c; --leaf: #17917f; --wave: #7a55c0; --ember: #c43f78; --wild: #262130;
     --r: 10px;
   }
   * { box-sizing: border-box; }
@@ -19,7 +19,7 @@
     color: var(--ink); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
   }
-  button { font: inherit; color: inherit; cursor: pointer; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
   .hidden { display: none !important; }
 
   /* ---------- setup ---------- */
@@ -48,7 +48,7 @@
   .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
 
   /* ---------- game ---------- */
-  #game { height: 100dvh; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto;
+  #game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto;
     padding-top: env(safe-area-inset-top); }
   .topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; }
   .topbar b { font-size: 17px; } .topbar b span { color: var(--accent); }
@@ -76,7 +76,7 @@
   .handhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 8px; min-height: 42px; }
   .handhead .who { font-weight: 600; }
   .hand { display: flex; gap: 0; overflow-x: auto; padding: 18px 16px 6px; min-height: 130px; scroll-snap-type: x proximity; }
-  .hand .card { margin-right: -14px; scroll-snap-align: start; }
+  .hand .card { margin-right: var(--ov, -14px); scroll-snap-align: start; }
   .hand .card:last-child { margin-right: 0; }
   .hand .card.ok { transform: translateY(-12px); }
   .hand .card.no { filter: saturate(.35) brightness(.6); }
@@ -86,24 +86,31 @@
 
   /* ---------- cards ---------- */
   .card { --c: var(--wild); position: relative; flex: none; width: 74px; height: 108px; border-radius: var(--r);
-    background: var(--c); border: 3px solid #f7f1e6; color: #fff; padding: 0;
+    background: var(--c); border: 2px solid rgba(0,0,0,.45); color: #fff; padding: 0; touch-action: manipulation;
     box-shadow: 0 6px 14px rgba(0,0,0,.4); transition: transform .15s, filter .15s; user-select: none; overflow: hidden; }
-  .card.lg { width: 110px; height: 150px; border-radius: 14px; border-width: 4px; }
+  .card.lg { width: 110px; height: 150px; border-radius: 14px; border-width: 3px; }
   .card[data-c=sun] { --c: var(--sun); } .card[data-c=leaf] { --c: var(--leaf); }
   .card[data-c=wave] { --c: var(--wave); } .card[data-c=ember] { --c: var(--ember); }
-  .card::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.35);
+  .card::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; border: 2px solid rgba(255,248,235,.75);
     background: repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
   .card .corner { position: absolute; top: 5px; left: 7px; font-weight: 800; font-size: 15px; line-height: 1; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
   .card .corner.br { top: auto; left: auto; bottom: 5px; right: 7px; transform: rotate(180deg); }
   .card .mid { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 34px;
     text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .ic { width: 1em; height: 1em; vertical-align: -0.12em; display: inline-block; }
+  .card .corner .ic { width: 15px; height: 15px; } .card.lg .corner .ic { width: 20px; height: 20px; }
+  .card .mid .ic { width: 40px; height: 40px; } .card.lg .mid .ic { width: 58px; height: 58px; }
+  .card .suit .ic { width: 12px; height: 12px; } .card.lg .suit .ic { width: 16px; height: 16px; }
+  .card.wild .mid .ic { color: #fff; filter: drop-shadow(0 0 6px rgba(255,255,255,.35)); }
   .card.ul .corner, .card.ul .mid span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
   .card.lg .mid { font-size: 52px; } .card.lg .corner { font-size: 20px; }
   .card .suit { position: absolute; bottom: 9px; left: 0; right: 0; text-align: center; font-size: 13px; opacity: .85; }
   .card.lg .suit { font-size: 18px; bottom: 12px; }
-  .card.wild .mid { background: conic-gradient(from 45deg, var(--sun) 0 25%, var(--leaf) 0 50%, var(--wave) 0 75%, var(--ember) 0);
-    -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
-  .card.wild .mid span { filter: drop-shadow(0 0 1px rgba(255,255,255,.6)); }
+  .card.wild .mid span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 12px; transform: rotate(45deg);
+    background: conic-gradient(var(--sun) 0 25%, var(--leaf) 0 50%, var(--wave) 0 75%, var(--ember) 0); font-size: 24px; }
+  .card.wild .mid span > * { transform: rotate(-45deg); }
+  .card.lg.wild .mid span { width: 78px; height: 78px; font-size: 34px; }
+  .card.wild .mid span .ic { width: 28px; height: 28px; } .card.lg.wild .mid span .ic { width: 40px; height: 40px; }
   .card.back { background: #2f2a3a; }
   .card.back::before { background: repeating-linear-gradient(45deg, rgba(240,179,90,.18) 0 5px, transparent 5px 10px); border-color: rgba(240,179,90,.45); }
   .card.back .mid { color: var(--accent); font-size: 22px; letter-spacing: 1px; }
@@ -252,7 +259,7 @@
   'use strict';
 
   var COLORS = ['sun', 'leaf', 'wave', 'ember'];
-  var COLOR_NAMES = { sun: 'Sun', leaf: 'Leaf', wave: 'Wave', ember: 'Ember' };
+  var COLOR_NAMES = { sun: 'Sun', leaf: 'Leaf', wave: 'Plum', ember: 'Rose' };
   var HAND_SIZE = 7;
   var DECK_SIZE = 108;
 
@@ -562,14 +569,31 @@
   'use strict';
   var E = window.LastCard;
   var $ = function (id) { return document.getElementById(id); };
-  var GLYPH = { sun: '☀', leaf: '❦', wave: '≋', ember: '✦' };
-  var SYM = { skip: '⊘', rev: '⇄', draw2: '+2', wild: '★', wild4: '+4' };
+  // Inline SVG so nothing depends on which symbol fonts a phone has.
+  function svg(inner, cls) { return '<svg class="' + (cls || 'ic') + '" viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>'; }
+  var SHAPE = {
+    sun: svg('<circle cx="12" cy="12" r="7" fill="currentColor"/>'),
+    leaf: svg('<path d="M12 2C5 7 4 14 12 22C20 14 19 7 12 2Z" fill="currentColor"/>'),
+    wave: svg('<path d="M12 2L21 12L12 22L3 12Z" fill="currentColor"/>'),
+    ember: svg('<path d="M12 3L22 20H2Z" fill="currentColor"/>')
+  };
+  var ICON = {
+    skip: svg('<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6.5 17.5L17.5 6.5" stroke="currentColor" stroke-width="3"/>'),
+    rev: svg('<path d="M4 9h13l-4-4M20 15H7l4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
+    wild: svg('<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6Z" fill="currentColor"/>')
+  };
+  function sym(card) {
+    if (card.kind === 'num') return String(card.value);
+    if (card.kind === 'draw2') return '+2';
+    if (card.kind === 'wild4') return '+4';
+    return ICON[card.kind];
+  }
   var SPEED = { slow: 1300, normal: 850, fast: 380 };
   var BOT_NAMES = ['Mochi', 'Pip', 'Biscuit', 'Juniper', 'Ziggy', 'Olive', 'Turnip'];
   var MAX_PLAYERS = 6;
 
   // ---------- persisted setup (per-device convenience only) ----------
-  var cfg = { players: [{ name: 'You', isBot: false }, { name: 'Mochi', isBot: true }, { name: 'Pip', isBot: true }, { name: 'Biscuit', isBot: true }], call: 'on', speed: 'normal' };
+  var cfg = { players: [{ name: 'Player 1', isBot: false }, { name: 'Mochi', isBot: true }, { name: 'Pip', isBot: true }, { name: 'Biscuit', isBot: true }], call: 'on', speed: 'normal' };
   try { var saved = JSON.parse(localStorage.getItem('lastcard.cfg')); if (saved && saved.players && saved.players.length >= 2) cfg = saved; } catch (e) {}
   function saveCfg() { try { localStorage.setItem('lastcard.cfg', JSON.stringify(cfg)); } catch (e) {} }
 
@@ -626,6 +650,8 @@
   var wins = {};         // name -> wins this session
   var pendingWild = null;
   var prevTop = null;
+  var hold = null;       // {who, id}: drawn card that didn't fit, shown until 'End turn'
+  var handViewer = null; // whose hand the scroll position belongs to
 
   function humanIdx() { return G.players.map(function (p, i) { return p.isBot ? -1 : i; }).filter(function (i) { return i >= 0; }); }
   function multiHuman() { return humanIdx().length > 1; }
@@ -641,7 +667,7 @@
     G = E.newGame(specs, { callRule: cfg.call === 'on' });
     var hs = humanIdx();
     viewer = hs.length === 1 ? hs[0] : null;
-    called = false; paused = false; prevTop = null;
+    called = false; paused = false; prevTop = null; hold = null; handViewer = null;
     ['handoff', 'picker', 'over', 'menu'].forEach(function (id) { $(id).classList.add('hidden'); });
     $('setup').classList.add('hidden'); $('game').classList.remove('hidden');
     step();
@@ -651,7 +677,7 @@
   function step() {
     clearTimeout(timer);
     render();
-    if (paused) return;
+    if (paused || hold) return;
     if (G.phase === 'over') { timer = setTimeout(showOver, 700); return; }
     var cur = G.current, pl = G.players[cur];
     if (pl.isBot) {
@@ -706,11 +732,13 @@
   $('drawPile').onclick = function () {
     if (!myTurn() || G.phase !== 'play') return;
     var who = viewer;
-    E.draw(G, who);
+    var r = E.draw(G, who);
     if (G.current === who && G.phase === 'drawn') { render(); return; }
+    if (r.card && multiHuman()) { hold = { who: who, id: r.card.id }; called = false; render(); return; }
     afterHumanAction(who);
   };
   $('passBtn').onclick = function () {
+    if (hold) { var h = hold.who; hold = null; afterHumanAction(h); return; }
     if (!myTurn() || G.phase !== 'drawn') return;
     var who = viewer; E.pass(G, who); afterHumanAction(who);
   };
@@ -724,7 +752,7 @@
     var sw = $('swatches'); sw.innerHTML = '';
     E.COLORS.forEach(function (c) {
       var b = document.createElement('button'); b.className = 'swatch';
-      b.style.background = 'var(--' + c + ')'; b.textContent = GLYPH[c] + ' ' + E.COLOR_NAMES[c];
+      b.style.background = 'var(--' + c + ')'; b.innerHTML = SHAPE[c] + ' '; b.appendChild(document.createTextNode(E.COLOR_NAMES[c]));
       b.onclick = function () { $('picker').classList.add('hidden'); var w = pendingWild; pendingWild = null; doPlay(w.id, c); };
       sw.appendChild(b);
     });
@@ -740,7 +768,7 @@
   $('againBtn').onclick = startGame;
   $('setupBtn').onclick = toSetup;
   function toSetup() {
-    clearTimeout(timer); G = null;
+    clearTimeout(timer); G = null; hold = null;
     ['handoff', 'picker', 'over', 'menu'].forEach(function (id) { $(id).classList.add('hidden'); });
     $('game').classList.add('hidden'); $('setup').classList.remove('hidden'); renderSetup();
   }
@@ -770,14 +798,10 @@
     var wild = card.kind === 'wild' || card.kind === 'wild4';
     el.className = 'card' + (lg ? ' lg' : '') + (wild ? ' wild' : '');
     if (card.color) el.dataset.c = card.color;
-    var label = card.kind === 'num' ? String(card.value) : SYM[card.kind];
-    var corner = card.kind === 'wild' ? '★' : label;
-    el.innerHTML = '<span class="corner"></span><span class="corner br"></span><div class="mid"><span></span></div>' +
-      (card.color ? '<span class="suit"></span>' : '');
-    el.querySelectorAll('.corner').forEach(function (s) { s.textContent = corner; });
-    el.querySelector('.mid span').textContent = label;
+    var label = sym(card); // trusted static markup only (numbers or our own SVG)
+    el.innerHTML = '<span class="corner">' + label + '</span><span class="corner br">' + label + '</span>' +
+      '<div class="mid"><span>' + (wild ? '<b>' + label + '</b>' : label) + '</span></div>' + (card.color ? '<span class="suit">' + SHAPE[card.color] + '</span>' : '');
     if (card.kind === 'num' && (card.value === 6 || card.value === 9)) el.classList.add('ul'); // tell 6 from 9 when rotated
-    if (card.color) el.querySelector('.suit').textContent = GLYPH[card.color];
     el.setAttribute('aria-label', E.describe(card));
     return el;
   }
@@ -809,9 +833,9 @@
     if (prevTop !== t.id) { tc.classList.add('pop'); prevTop = t.id; }
     $('topCard').replaceWith(tc); tc.id = 'topCard';
     $('ring').style.setProperty('--ring', 'var(--' + G.activeColor + ')');
-    $('colorLabel').textContent = 'Colour: ' + E.COLOR_NAMES[G.activeColor] + ' ' + GLYPH[G.activeColor];
+    $('colorLabel').innerHTML = SHAPE[G.activeColor] + ' '; $('colorLabel').appendChild(document.createTextNode('Colour: ' + E.COLOR_NAMES[G.activeColor]));
     $('drawCount').textContent = G.draw.length + ' left';
-    $('dir').textContent = G.direction === 1 ? '↻ clockwise' : '↺ counter-clockwise';
+    $('dir').innerHTML = svg(G.direction === 1 ? '<path d="M19 12a7 7 0 1 1-2-5M19 3v4h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' : '<path d="M5 12a7 7 0 1 0 2-5M5 3v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>') + (G.direction === 1 ? ' clockwise' : ' counter-clockwise');
 
     var mine = myTurn();
     $('drawPile').classList.toggle('can', mine && G.phase === 'play');
@@ -820,6 +844,7 @@
     var pl = G.players[G.current];
     var status;
     if (over) status = G.players[G.winner].name + ' wins!';
+    else if (hold) status = 'You drew ' + E.describe(G.players[hold.who].hand.filter(function (c) { return c.id === hold.id; })[0]) + ' — it doesn’t fit.';
     else if (pl.isBot) status = pl.name + ' is thinking…';
     else if (!mine) status = 'Waiting for ' + pl.name + '…';
     else if (G.phase === 'drawn') status = 'You drew a card that fits — play it or keep it.';
@@ -829,7 +854,10 @@
     G.log.slice(-3).forEach(function (m) { var d = document.createElement('div'); d.textContent = m; lb.appendChild(d); });
 
     // hand
-    var hand = $('hand'); hand.innerHTML = '';
+    var hand = $('hand');
+    var keepScroll = handViewer === viewer ? hand.scrollLeft : 0;
+    handViewer = viewer;
+    hand.innerHTML = '';
     if (viewer === null) {
       $('who').textContent = '';
       var e = document.createElement('div'); e.className = 'hand-empty';
@@ -838,24 +866,29 @@
     } else {
       var me = G.players[viewer];
       $('who').textContent = (multiHuman() ? 'Hand: ' + me.name : 'Your hand') + ' · ' + me.hand.length;
+      var n = me.hand.length, avail = Math.max(260, hand.clientWidth - 32);
+      // Overlap more as the hand grows so more cards fit; never less than 22px of each card showing.
+      var shown = Math.max(22, Math.min(60, (avail - 74) / Math.max(1, n - 1)));
+      hand.style.setProperty('--ov', (shown - 74) + 'px');
       sortHand(me.hand).forEach(function (c) {
         var b = cardEl(c, 'button');
         var ok = mine && E.canPlay(G, viewer, c);
         b.classList.add(mine ? (ok ? 'ok' : 'no') : 'idle');
-        if (mine && G.phase === 'drawn' && c.id === G.drawnCardId) b.classList.add('drawn');
+        if ((mine && G.phase === 'drawn' && c.id === G.drawnCardId) || (hold && c.id === hold.id)) b.classList.add('drawn');
         b.disabled = !ok;
         b.onclick = function () { onCard(c); };
         hand.appendChild(b);
       });
-      if (mine && G.phase === 'drawn') {
-        var dEl = hand.querySelector('.drawn'); if (dEl && dEl.scrollIntoView) dEl.scrollIntoView({ block: 'nearest', inline: 'center' });
-      }
+      hand.scrollLeft = keepScroll;
+      var dEl = hand.querySelector('.drawn');
+      if (dEl && dEl.scrollIntoView) dEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     var showCall = mine && G.callRule && G.players[viewer].hand.length === 2;
     $('callBtn').classList.toggle('hidden', !showCall);
     $('callBtn').classList.toggle('on', called);
     $('callBtn').textContent = called ? 'Called ✓' : 'Last card!';
-    $('passBtn').classList.toggle('hidden', !(mine && G.phase === 'drawn'));
+    $('passBtn').classList.toggle('hidden', !((mine && G.phase === 'drawn') || hold));
+    $('passBtn').textContent = hold ? 'End turn' : 'Keep & pass';
   }
 
   var ORDER = { sun: 0, leaf: 1, wave: 2, ember: 3 };
