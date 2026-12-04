@@ -291,6 +291,38 @@ for (let seed = 0; seed < 300; seed++) {
   assert.strictEqual(s.endReason, 'stalemate');
 }
 
+// ---- online views: a seat sees its own hand and the table, nothing that identifies a hidden card ----
+const strip = o => JSON.parse(JSON.stringify(o));
+function checkViews(s) {
+  s.players.forEach((pl, seat) => {
+    const v = E.viewFor(s, seat);
+    const json = JSON.stringify(v);
+    assert.deepStrictEqual(strip(E.legalMoves(v, seat)), strip(E.legalMoves(s, seat)), 'view gives the same legal moves');
+    assert.deepStrictEqual(strip(v.players[seat].hand), strip(pl.hand), 'own hand intact');
+    assert.strictEqual(v.draw.length, s.draw.length);
+    s.players.forEach((q, i) => assert.strictEqual(v.players[i].hand.length, q.hand.length));
+    assert.strictEqual(E.top(v).id, E.top(s).id);
+    if (s.phase !== 'over') {
+      const hidden = new Set(s.draw.concat(...s.players.filter((_, i) => i !== seat).map(q => q.hand)).map(c => c.id));
+      for (const m of json.matchAll(/"(?:id|cardId|drawnCardId)":(\d+)/g)) assert(!hidden.has(+m[1]), 'view leaks hidden card ' + m[1]);
+    }
+    assert(!('seed' in v) && !(v.pending && 'illegal' in v.pending), 'no seed or bluff flag');
+  });
+}
+{
+  // The round-over view shows every hand for scoring.
+  const s = table({}, [[num('sun', 1)], [num('leaf', 2), num('leaf', 3)], [num('wave', 4)]]);
+  ok(E.play(s, 0, s.players[0].hand[0].id));
+  assert.strictEqual(s.phase, 'over');
+  assert.deepStrictEqual(strip(E.viewFor(s, 0).players[1].hand), strip(s.players[1].hand));
+  // A pending +4's bluff flag and the drawn card id stay with the host.
+  const t = table({ wild4: 'challenge' }, [[C(null, 'wild4'), num('sun', 2)], [num('leaf', 2)], [num('wave', 4)]]);
+  ok(E.play(t, 0, t.players[0].hand[0].id, 'leaf'));
+  assert.strictEqual(t.pending.illegal, true);
+  assert.strictEqual(E.viewFor(t, 1).pending.illegal, undefined);
+  checkViews(t);
+}
+
 // ---- fuzz: random rule sets, bots only; invariants and legalMoves agreement ----
 function rng(seed) { return () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296); }
 const R = rng(42);
@@ -310,6 +342,7 @@ for (let g = 0; g < 3000; g++) {
     const mv = E.botMove(s, p);
     assert(legal.some(m => m.type === mv.type && (mv.type !== 'play' || m.cardId === mv.cardId)), 'bot move is legal: ' + JSON.stringify(mv));
     seenMoves[mv.type] = (seenMoves[mv.type] || 0) + 1;
+    if (g % 10 === 0) checkViews(s);
     ok(E.applyMove(s, p, mv));
     assert.strictEqual(E.totalCards(s), E.DECK_SIZE);
     const ids = new Set();
