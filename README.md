@@ -36,11 +36,11 @@ The game runs on the host's device, so **the host should keep the page open and 
 
 If a guest loses their connection, the game carries on: the host shows them as *Offline* and a bot plays their turns until they're back. A guest who reloads the page rejoins their own seat. New players can't join a round that has already started.
 
-Joining can take 5–15 seconds when the free matchmaking service is slow. A few strict networks (some workplace Wi-Fi and some mobile carriers) block the direct connection between devices. If joining fails with "Couldn't connect to the host's device", try another network, such as mobile data.
+Online play needs access to the relay on TCP port 8443. If your network blocks that connection, try another network, such as mobile data.
 
 ### How it works
 
-By default, online play is peer-to-peer over WebRTC, using [PeerJS](https://peerjs.com/). PeerJS's free public service introduces the devices to each other. After that, game messages go directly between the host and each guest. The PeerJS library is loaded from cdnjs, with an integrity hash, only when someone hosts or joins through WebRTC. Games on one device never touch the network.
+The [GitHub Pages game](https://strivinglee.github.io/last-card/) uses the WebSocket relay at `wss://204.141.204.32:8443/ws` by default. The relay forwards messages between the host and guests. If you publish a copy with no configured relay, online play uses peer-to-peer WebRTC via [PeerJS](https://peerjs.com/). Games on one device work offline.
 
 The host's browser holds the real game. It checks every move a guest sends and sends each seat only what that seat may see: their own hand, the table and everyone's card counts. Other hands, the draw pile, the shuffle seed and whether a +4 was a bluff never leave the host. All hands are revealed only when the round ends, for scoring. This filtering is `viewFor` in the rules engine.
 
@@ -48,7 +48,7 @@ The host's browser holds the real game. It checks every move a guest sends and s
 
 For networks where direct WebRTC connections are unreliable, run `node relay/server.js` and open `http://localhost:8765/` for local testing. The relay serves the game and forwards messages over WebSocket while the host's browser still runs the game. If the host loses its relay connection, guests have a 20-second grace period for the host to reconnect.
 
-For internet play, set up HTTPS/WSS on port 8443 with the [Debian deployment guide](deploy/setup-debian.md). Use the URL served by the relay or set `?relay=wss%3A%2F%2Fyour-host%3A8443%2Fws` on a separately hosted copy. The host and guests need the same relay. The share button passes along an explicit relay URL.
+You can also open the [game served by the relay](https://204.141.204.32:8443/). To run your own relay, follow the [Debian deployment guide](deploy/setup-debian.md), then use the page it serves or set `?relay=wss%3A%2F%2Fyour-host%3A8443%2Fws` on a separately hosted copy. The host and guests need the same relay. The share button passes along an explicit relay URL.
 
 ## House rules
 

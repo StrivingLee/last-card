@@ -2153,7 +2153,7 @@
   // The host holds the real game, checks every move, and sends each seat only what that seat may see.
   var PEER_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';
   var PEER_SRI = 'sha512-iFU+yF1keEaLDC9HEwPfLMSRaS0unBHE14GEgx6pQKJXjp5v0tvX8xpfp2lgJ62XEjbYp/M5C3CAmej/PWXMyA==';
-  var DEFAULT_RELAY = '';
+  var DEFAULT_RELAY = 'wss://204.141.204.32:8443/ws';
   var PEER_CFG = { config: { iceServers: [{ urls: ['stun:stun.miwifi.com:3478', 'stun:stun.chat.bilibili.com:3478', 'stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] } };
   var PROTO = 1;                    // bump when messages change, so mismatched pages ask for a refresh
   var ID_PREFIX = 'lastcard-v1-';

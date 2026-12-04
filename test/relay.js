@@ -484,7 +484,7 @@ function browserTest() {
   const host = browserHarness();
   const { page, sockets, advance } = host;
   const url = 'wss://game.example:8443/last-card/ws';
-  assert.equal(page.resolveRelayUrl(), null);
+  assert.equal(page.resolveRelayUrl(), 'wss://204.141.204.32:8443/ws');
   page.window.__lastcardRelay = 'ws';
   assert.equal(page.resolveRelayUrl(), url);
   page.location.searchParams.set('relay', 'ws://remote.example/ws');
