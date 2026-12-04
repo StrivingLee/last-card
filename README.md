@@ -1,0 +1,83 @@
+# Last Card
+
+A shedding card game for the browser: be the first to play out your hand. Play against bots, pass one phone around, or play online with friends anywhere.
+
+**Play:** https://strivinglee.github.io/last-card/
+
+The whole game is one file, [`index.html`](index.html), with no build step and no install. It works on phones and desktops, in English, French and Simplified Chinese.
+
+## How to play
+
+Match the top card by colour or by number/symbol.
+
+- **Skip** skips the next player.
+- **Reverse** changes direction. With two players it acts as a Skip.
+- **+2** makes the next player draw 2 and miss their turn.
+- **Wild** picks a new colour.
+- **Wild +4** picks a colour and makes the next player draw 4. It's only allowed when you hold nothing of the current colour.
+
+If you can't play, draw a card. When you're down to one card, tap **Last card!** or you draw 2.
+
+## Ways to play
+
+- **Against bots.** Add bots on the setup screen and deal.
+- **Pass and play.** Several people share one device. The game hides each hand until the next player taps to reveal theirs.
+- **Watch bots play.** Every seat is a bot, hands are face up, and rounds deal themselves.
+- **Online.** Everyone plays on their own device, from anywhere. See below.
+
+## Playing online
+
+1. One person opens the game, enters a name and taps **Host a room**. They get a 5-character room code.
+2. They send the code, or tap **Share invite link** to send a link that fills the code in.
+3. Friends enter their name and the code, then tap **Join**.
+4. In the lobby, the host can add bots to fill seats (up to 6 in total), remove players and set the house rules. The host taps **Deal** when everyone is in.
+
+The game runs on the host's device, so **the host should keep the page open and the screen on.** Closing the host's page ends the game for everyone, and the page asks before it closes. If the host's phone locks, the game may pause until it wakes.
+
+If a guest loses their connection, the game carries on: the host shows them as *Offline* and a bot plays their turns until they're back. A guest who reloads the page rejoins their own seat. New players can't join a round that has already started.
+
+Joining can take 5–15 seconds when the free matchmaking service is slow. A few strict networks (some workplace Wi-Fi and some mobile carriers) block the direct connection between devices. If joining fails with "Couldn't connect to the host's device", try another network, such as mobile data.
+
+### How it works
+
+Online play is peer-to-peer over WebRTC, using [PeerJS](https://peerjs.com/). PeerJS's free public service only introduces the devices to each other. After that, game messages go directly between the host and each guest, and there is no game server. The PeerJS library is loaded from cdnjs, with an integrity hash, only when someone hosts or joins. Games on one device never touch the network.
+
+The host's browser holds the real game. It checks every move a guest sends and sends each seat only what that seat may see: their own hand, the table and everyone's card counts. Other hands, the draw pile, the shuffle seed and whether a +4 was a bluff never leave the host. All hands are revealed only when the round ends, for scoring. This filtering is `viewFor` in the rules engine.
+
+## House rules
+
+Pick a preset or customise each rule before you deal:
+
+| Preset | What changes |
+|---|---|
+| Classic | Standard play: nothing stacks, +4 only when you have no matching colour. |
+| Tournament | Classic, but any +4 can be challenged, and the match goes to the first to 500 points. |
+| Party | Stack +2 and +4 and dodge them with Skip or Reverse, draw until you can play, 7 swaps and 0 rotates, play doubles, finish on a number. |
+| Chaos | Everything on: stacking, dodging, +4 any time, forced plays, 7-0, doubles, no finishing on a wild, 10 cards each. |
+
+You can customise stacking, deflecting, +4 challenges, draw modes, which cards you may finish on, 7-0 swaps, playing multiples, opening card, hand size, match target and the "Last card!" call. The in-game menu shows the rules in play.
+
+## Development
+
+Open `index.html` in a browser, or serve the folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Online play needs the page served over `http://localhost` or `https://`, since browsers restrict WebRTC on `file://` pages.
+
+The file holds three scripts: the rules engine (`<script id="engine">`, no DOM, also runs in Node), the translations (`<script id="i18n">`), and the UI with online play. Run the tests with Node:
+
+```bash
+node test/rules.js
+```
+
+```bash
+node test/soak.js
+```
+
+- **`test/rules.js`** checks each house rule. It then fuzzes 3,000 games with random rule sets, checking legal moves at every step. In 300 of those games it also checks that no player's online view reveals hidden cards.
+- **`test/soak.js`** plays 5,000 bot games. It also checks that every language has the same text keys.
+
+GitHub Pages serves the site from `main`, so pushing to `main` publishes it.
