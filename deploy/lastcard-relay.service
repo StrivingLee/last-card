@@ -1,0 +1,23 @@
+[Unit]
+Description=Last Card WebSocket relay
+After=network.target
+
+[Service]
+Type=simple
+User=lastcard
+Group=lastcard
+WorkingDirectory=/opt/last-card
+Environment=HOST=0.0.0.0
+Environment=PORT=8443
+Environment=TLS_CERT=/etc/last-card/fullchain.pem
+Environment=TLS_KEY=/etc/last-card/privkey.pem
+ExecStart=/usr/bin/node /opt/last-card/relay/server.js
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

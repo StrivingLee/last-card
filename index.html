@@ -2147,17 +2147,40 @@
     });
   }
 
-  // ---------- online play: peer-to-peer, the host's browser runs the game ----------
+  // ---------- online play: the host's browser runs the game ----------
   // PeerJS's free public service only introduces browsers to each other; after that, game messages go
   // directly between them. It is loaded on demand, so games on one device never touch the network.
   // The host holds the real game, checks every move, and sends each seat only what that seat may see.
   var PEER_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';
   var PEER_SRI = 'sha512-iFU+yF1keEaLDC9HEwPfLMSRaS0unBHE14GEgx6pQKJXjp5v0tvX8xpfp2lgJ62XEjbYp/M5C3CAmej/PWXMyA==';
+  var DEFAULT_RELAY = '';
+  var PEER_CFG = { config: { iceServers: [{ urls: ['stun:stun.miwifi.com:3478', 'stun:stun.chat.bilibili.com:3478', 'stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] } };
   var PROTO = 1;                    // bump when messages change, so mismatched pages ask for a refresh
   var ID_PREFIX = 'lastcard-v1-';
   var CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0, 1
   // The free matchmaking service can take several seconds to answer, so it gets its own, longer limit.
   var HEARTBEAT = 3000, TIMEOUT = 10000, FIRST_CONNECT = 15000, BROKER = 30000;
+  function resolveRelayUrl() {
+    function websocketUrl(value) {
+      if (!value || !/^wss?:\/\//i.test(value)) return null;
+      try {
+        var url = new URL(value);
+        if (url.username || url.password || url.hash) return null;
+        if (location.protocol === 'https:' && url.protocol === 'ws:' &&
+            url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') return null;
+        return url.href;
+      } catch (e) { return null; }
+    }
+    var explicit = websocketUrl(new URLSearchParams(location.search).get('relay'));
+    if (explicit) return explicit;
+    if (window.__lastcardRelay) {
+      try {
+        var preset = websocketUrl(new URL(window.__lastcardRelay, location.href).href.replace(/^http/, 'ws'));
+        if (preset) return preset;
+      } catch (e) {}
+    }
+    return websocketUrl(DEFAULT_RELAY);
+  }
   var peerLib = null;
   function loadPeer() {
     if (window.Peer) return Promise.resolve();
@@ -2192,7 +2215,8 @@
   /** Leave online play. polite: tell the others first (the host closes the room, a guest gives up their seat). */
   function netClose() {
     if (!net) return;
-    if (isHost()) net.seats.forEach(function (s) { netSend(s.conn, { t: 'closed' }); });
+    if (isHost() && net.relay) wsSend(net.ws, { op: 'close' });
+    else if (isHost()) net.seats.forEach(function (s) { netSend(s.conn, { t: 'closed' }); });
     else netSend(net.conn, { t: 'leave' });
     netEnd(400);
   }
@@ -2201,7 +2225,14 @@
     var n = net;
     net = null; mySeat = null;
     clearInterval(n.beat);
-    setTimeout(function () { try { n.peer.destroy(); } catch (e) {} }, delay || 0);
+    clearTimeout(n.retry);
+    clearTimeout(n.connectTimeout);
+    setTimeout(function () {
+      try {
+        if (n.ws) n.ws.close();
+        if (n.peer) n.peer.destroy();
+      } catch (e) {}
+    }, delay || 0);
     busy(false);
     session('lastcard.room', null);
     $('rulesHome').parentNode.insertBefore($('rulesPanel'), $('rulesHome').nextSibling);
@@ -2213,25 +2244,39 @@
   }
   $('netNoticeBtn').onclick = function () { netClose(); toSetup(); };
 
+  function wsSend(ws, message) {
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify(message));
+  }
+  function wsMessage(event) {
+    try { return JSON.parse(event.data); } catch (e) { return null; }
+  }
+
   // ----- host -----
   function hostRoom() {
-    if (net) return;
+    if (net || $('hostBtn').disabled) return;
     SFX.unlock(); busy(true); netMsg(T.netConnecting);
+    var relay = resolveRelayUrl();
+    if (relay) { openWsHost(relay, 0); return; }
     loadPeer().then(function () { openHost(0); }, function () { busy(false); netMsg(T.netLoadFail, true); });
   }
+  function startHost(n) {
+    busy(false); netMsg('');
+    net = n; mySeat = 0;
+    net.started = false; net.round = 0; net.online = null;
+    net.seats = [{ name: myNetName() || T.defaultPlayer(1), kind: 'host', online: true }];
+    net.beat = setInterval(hostBeat, HEARTBEAT);
+    // Closing the host's page ends the game for everyone, so ask first.
+    window.onbeforeunload = function (e) { if (isHost() && net.seats.some(function (s) { return s.conn; })) { e.preventDefault(); e.returnValue = ''; } };
+    showLobby();
+  }
   function openHost(tries) {
-    var code = makeCode(5), peer = new window.Peer(ID_PREFIX + code), opened = false;
+    var code = makeCode(5), peer = new window.Peer(ID_PREFIX + code, PEER_CFG), opened = false;
     var giveUp = setTimeout(function () { if (!opened) { peer.destroy(); busy(false); netMsg(T.netFail, true); } }, BROKER);
     peer.on('open', function () {
+      if (opened) return;
       if (peer.destroyed) return;
-      opened = true; clearTimeout(giveUp); busy(false); netMsg('');
-      net = { role: 'host', peer: peer, code: code, started: false, round: 0, online: null,
-        seats: [{ name: myNetName() || T.defaultPlayer(1), kind: 'host', online: true }] };
-      mySeat = 0;
-      net.beat = setInterval(hostBeat, HEARTBEAT);
-      // Closing the host's page ends the game for everyone, so ask first.
-      window.onbeforeunload = function (e) { if (isHost() && net.seats.some(function (s) { return s.conn; })) { e.preventDefault(); e.returnValue = ''; } };
-      showLobby();
+      opened = true; clearTimeout(giveUp);
+      startHost({ role: 'host', peer: peer, code: code });
     });
     peer.on('connection', function (conn) {
       if (!net || net.peer !== peer) { conn.close(); return; }
@@ -2249,6 +2294,94 @@
       if (err && err.type === 'unavailable-id' && tries < 3) { openHost(tries + 1); return; } // code already taken: pick another
       busy(false); netMsg(T.netFail, true);
     });
+  }
+  function openWsHost(relay, tries) {
+    var n = { role: 'host', relay: relay, code: makeCode(5), token: null, ready: false,
+      guests: new Map(), kicks: new Set() };
+    connect();
+
+    function fail() {
+      busy(false); netMsg(T.netFail, true);
+    }
+    function retry() {
+      n.retry = setTimeout(function () { if (net === n) connect(); }, 1000);
+    }
+    function addGuest(gid) {
+      var conn = {
+        open: true,
+        send: function (msg) { if (n.ready) wsSend(n.ws, { op: 'msg', gid: gid, data: msg }); },
+        close: function () {
+          if (!conn.open) return;
+          dropGuest(gid);
+          if (n.ready) wsSend(n.ws, { op: 'kick', gid: gid });
+          else n.kicks.add(gid);
+        }
+      };
+      n.guests.set(gid, conn);
+    }
+    function dropGuest(gid) {
+      var conn = n.guests.get(gid);
+      if (!conn) return;
+      n.guests.delete(gid);
+      conn.open = false;
+      hostGone(conn);
+    }
+    function connect() {
+      var ws;
+      try { ws = new WebSocket(relay); }
+      catch (e) { if (n.token) retry(); else fail(); return; }
+      n.ws = ws;
+      function current() { return n.ws === ws && (!n.token || net === n); }
+      n.connectTimeout = setTimeout(function () { if (current()) ws.close(); }, n.token ? 5000 : BROKER);
+      ws.onopen = function () {
+        if (!current()) { ws.close(); return; }
+        wsSend(ws, n.token ? { op: 'rehost', code: n.code, token: n.token } : { op: 'host', code: n.code });
+      };
+      ws.onclose = function () {
+        if (!current()) return;
+        clearTimeout(n.connectTimeout);
+        n.ws = null; n.ready = false;
+        if (n.token) retry();
+        else fail();
+      };
+      ws.onmessage = function (event) {
+        if (!current()) return;
+        var m = wsMessage(event);
+        if (!m) return;
+        if (m.op === 'hosted' && !n.token && m.code === n.code && typeof m.token === 'string' && m.token) {
+          clearTimeout(n.connectTimeout);
+          n.token = m.token; n.ready = true;
+          startHost(n);
+        } else if (m.op === 'rehosted' && n.token && !n.ready && m.code === n.code && Array.isArray(m.guests)) {
+          clearTimeout(n.connectTimeout);
+          n.ready = true;
+          var active = new Set(m.guests);
+          n.kicks.forEach(function (gid) { if (active.delete(gid)) wsSend(ws, { op: 'kick', gid: gid }); });
+          n.kicks.clear();
+          n.seats.forEach(function (s) { if (s.conn) s.seen = Date.now(); });
+          n.guests.forEach(function (conn, gid) { if (!active.has(gid)) dropGuest(gid); });
+          active.forEach(function (gid) {
+            if (!n.guests.has(gid)) addGuest(gid);
+            var conn = n.guests.get(gid);
+            if (seatOf(conn) < 0) netSend(conn, { t: 'hello?' });
+          });
+          hostRefresh();
+        } else if (m.op === 'err' && !n.ready) {
+          clearTimeout(n.connectTimeout);
+          if (n.token) {
+            netEnd(); toSetup(); netMsg(T.netFail, true);
+          } else {
+            n.ws = null; ws.close();
+            if (m.code === 'taken' && tries < 3) openWsHost(relay, tries + 1);
+            else fail();
+          }
+        } else if (n.ready) {
+          if (m.op === 'join' && !n.guests.has(m.gid)) addGuest(m.gid);
+          if (m.op === 'leave') dropGuest(m.gid);
+          if (m.op === 'msg' && n.guests.has(m.gid)) hostData(n.guests.get(m.gid), m.data);
+        }
+      };
+    }
   }
   function seatOf(conn) {
     for (var i = 0; net && i < net.seats.length; i++) if (net.seats[i].conn === conn) return i;
@@ -2306,7 +2439,7 @@
     hostSync();
   }
   function hostBeat() {
-    if (!isHost()) return;
+    if (!isHost() || (net.relay && (!net.ready || net.ws.readyState !== 1))) return;
     var now = Date.now();
     net.seats.slice().forEach(function (s) {
       if (!s.conn) return;
@@ -2346,18 +2479,19 @@
 
   // ----- guest -----
   function joinRoom(code) {
-    if (net) return;
+    if (net || $('joinBtn').disabled) return;
     code = cleanCode(code);
     if (code.length !== 5) { netMsg(T.badCode, true); return; }
     session('lastcard.cid', clientId); // the id that gets this tab its seat back after a reload
     SFX.unlock(); busy(true); netMsg(T.netConnecting);
+    var relay = resolveRelayUrl();
+    if (relay) { joinWsRoom(code, relay); return; }
     loadPeer().then(function () {
       if (net) return;
-      var peer = new window.Peer();
-      net = { role: 'guest', peer: peer, code: code, conn: null, joined: false, waiting: false, round: null,
-        seen: 0, since: Date.now(), dialled: 0, lostAt: 0, tried: 0, lobby: null, online: null };
-      net.beat = setInterval(guestBeat, HEARTBEAT);
-      peer.on('open', function () { if (net && net.peer === peer) guestConnect(); });
+      var peer = new window.Peer(PEER_CFG);
+      startGuest(code);
+      net.peer = peer;
+      peer.on('open', function () { if (net && net.peer === peer && !net.joined && !net.conn) guestConnect(); });
       peer.on('disconnected', function () {
         if (net && net.peer === peer) setTimeout(function () { if (net && net.peer === peer && peer.disconnected && !peer.destroyed) try { peer.reconnect(); } catch (e) {} }, 2000);
       });
@@ -2368,19 +2502,77 @@
       });
     }, function () { busy(false); netMsg(T.netLoadFail, true); });
   }
+  function startGuest(code) {
+    net = { role: 'guest', code: code, conn: null, joined: false, waiting: false, round: null,
+      seen: 0, since: Date.now(), dialled: 0, lostAt: 0, tried: 0, lobby: null, online: null };
+    net.beat = setInterval(guestBeat, HEARTBEAT);
+  }
+  function joinWsRoom(code, relay) {
+    startGuest(code);
+    net.relay = relay;
+    wsGuestConnect();
+  }
+  function wsGuestConnect() {
+    var n = net, ws;
+    if (n.ws) return;
+    n.tried = Date.now();
+    if (!n.dialled) n.dialled = n.tried;
+    function failed(why) { netEnd(); toSetup(); netMsg(why, true); }
+    try { ws = new WebSocket(n.relay); }
+    catch (e) { if (!n.joined) failed(T.netFail); return; }
+    n.ws = ws;
+    var conn = {
+      open: false,
+      send: function (msg) { wsSend(ws, { op: 'msg', data: msg }); },
+      close: function () { conn.open = false; ws.close(); }
+    };
+    n.conn = conn;
+    function current() { return net === n && n.ws === ws; }
+    ws.onopen = function () {
+      if (!current()) { ws.close(); return; }
+      wsSend(ws, { op: 'join', code: n.code });
+    };
+    ws.onclose = function () {
+      if (!current()) return;
+      conn.open = false; n.conn = null; n.ws = null;
+      if (n.joined) guestLost();
+      else failed(T.netFail);
+    };
+    ws.onmessage = function (event) {
+      if (!current()) return;
+      var m = wsMessage(event);
+      if (!m) return;
+      if (m.op === 'joined' && m.code === n.code && !conn.open) {
+        conn.open = true;
+        guestHello(conn);
+      } else if (m.op === 'err' && !conn.open) {
+        if (m.code === 'no_room' && n.joined) guestData({ t: 'closed' });
+        else failed({ no_room: T.noRoom, full: T.roomFull, bad_code: T.badCode }[m.code] || T.netFail);
+      } else if (m.op === 'host_gone') {
+        guestData({ t: 'closed' });
+      } else if (m.op === 'msg' && conn.open) {
+        if (m.data && m.data.t === 'hello?') guestHello(conn);
+        else guestData(m.data);
+      }
+    };
+  }
+  function guestHello(conn) {
+    net.seen = Date.now();
+    netSend(conn, { t: 'hello', v: PROTO, cid: clientId, name: myNetName() });
+  }
   function guestConnect() {
-    var conn = net.peer.connect(ID_PREFIX + net.code, { reliable: true, serialization: 'json' });
+    var peer = net.peer;
+    var conn = peer.connect(ID_PREFIX + net.code, { reliable: true, serialization: 'json' });
     net.conn = conn; net.tried = Date.now();
     if (!net.dialled) net.dialled = net.tried;
     conn.on('open', function () {
-      if (!net || net.peer.destroyed) { conn.close(); return; }
+      if (!net || net.peer !== peer || peer.destroyed) { conn.close(); return; }
       if (net.conn !== conn) { // an earlier attempt got through after a newer one started: keep whichever opens first
         if (net.conn && net.conn.open) { conn.close(); return; }
         try { net.conn.close(); } catch (e) {}
         net.conn = conn;
       }
-      net.seen = Date.now();
-      netSend(conn, { t: 'hello', v: PROTO, cid: clientId, name: myNetName() });
+      guestHello(conn);
     });
     conn.on('data', function (m) { if (net && net.conn === conn) guestData(m); });
     conn.on('close', function () { if (net && net.conn === conn) guestLost(); });
@@ -2392,23 +2584,29 @@
     if (!net.joined) {
       // Not in yet. Either the matchmaking service never answered, or it did but there is no direct
       // path to the host (a strict network, usually).
-      var why = !net.dialled ? (now - net.since > BROKER ? T.netFail : null) : (now - net.dialled > FIRST_CONNECT ? T.noPath : null);
+      var why = !net.dialled ? (now - net.since > BROKER ? T.netFail : null) :
+        (now - net.dialled > FIRST_CONNECT ? (net.relay ? T.netFail : T.noPath) : null);
       if (why) { netEnd(); toSetup(); netMsg(why, true); }
       return;
     }
-    if (net.conn && net.conn.open && !net.lostAt) {
+    if (net.conn && net.conn.open && (!net.lostAt || net.relay)) {
       netSend(net.conn, { t: 'ping' });
-      if (now - net.seen > TIMEOUT) guestLost();
+      if (!net.lostAt && now - net.seen > TIMEOUT) guestLost(!!net.relay);
+      // Keep the relay socket through a short host outage so it can deliver a rehost or room close.
+      if (net.relay && net.lostAt && now - Math.max(net.lostAt, net.tried) > 25000) net.conn.close();
       return;
     }
     if (!net.lostAt) guestLost();
     if (now - net.lostAt > 45000) $('netNoticeText').textContent = T.closedText; // probably gone for good
-    if (now - net.tried > 8000 && net.peer.open) guestConnect(); // keep trying; the host may only have blipped
+    if (net.relay) {
+      if (net.ws && now - net.tried > FIRST_CONNECT) net.ws.close();
+      if (!net.ws && now - net.tried > 8000) wsGuestConnect();
+    } else if (now - net.tried > 8000 && net.peer.open) guestConnect(); // keep trying; the host may only have blipped
   }
-  function guestLost() {
+  function guestLost(keepConnection) {
     if (!isGuest() || !net.joined || net.lostAt) return;
     net.lostAt = Date.now(); net.waiting = false;
-    try { net.conn.close(); } catch (e) {}
+    try { if (!keepConnection && net.conn) net.conn.close(); } catch (e) {}
     notice(T.lostTitle, T.lostText);
   }
   function guestData(m) {
@@ -2504,6 +2702,8 @@
   $('shareBtn').onclick = function () {
     if (!net) return;
     var url = location.origin + location.pathname + '?room=' + net.code;
+    var relay = new URLSearchParams(location.search).get('relay');
+    if (relay !== null) url += '&relay=' + encodeURIComponent(relay);
     function show(t) { $('shareMsg').textContent = t; }
     if (navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches) {
       navigator.share({ title: document.title, url: url }).catch(function () {});

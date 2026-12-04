@@ -40,9 +40,15 @@ Joining can take 5–15 seconds when the free matchmaking service is slow. A few
 
 ### How it works
 
-Online play is peer-to-peer over WebRTC, using [PeerJS](https://peerjs.com/). PeerJS's free public service only introduces the devices to each other. After that, game messages go directly between the host and each guest, and there is no game server. The PeerJS library is loaded from cdnjs, with an integrity hash, only when someone hosts or joins. Games on one device never touch the network.
+By default, online play is peer-to-peer over WebRTC, using [PeerJS](https://peerjs.com/). PeerJS's free public service introduces the devices to each other. After that, game messages go directly between the host and each guest. The PeerJS library is loaded from cdnjs, with an integrity hash, only when someone hosts or joins through WebRTC. Games on one device never touch the network.
 
 The host's browser holds the real game. It checks every move a guest sends and sends each seat only what that seat may see: their own hand, the table and everyone's card counts. Other hands, the draw pile, the shuffle seed and whether a +4 was a bluff never leave the host. All hands are revealed only when the round ends, for scoring. This filtering is `viewFor` in the rules engine.
+
+### Self-hosted WebSocket relay
+
+For networks where direct WebRTC connections are unreliable, run `node relay/server.js` and open `http://localhost:8765/` for local testing. The relay serves the game and forwards messages over WebSocket while the host's browser still runs the game. If the host loses its relay connection, guests have a 20-second grace period for the host to reconnect.
+
+For internet play, set up HTTPS/WSS on port 8443 with the [Debian deployment guide](deploy/setup-debian.md). Use the URL served by the relay or set `?relay=wss%3A%2F%2Fyour-host%3A8443%2Fws` on a separately hosted copy. The host and guests need the same relay. The share button passes along an explicit relay URL.
 
 ## House rules
 
@@ -77,7 +83,12 @@ node test/rules.js
 node test/soak.js
 ```
 
+```bash
+node test/relay.js
+```
+
 - **`test/rules.js`** checks each house rule. It then fuzzes 3,000 games with random rule sets, checking legal moves at every step. In 300 of those games it also checks that no player's online view reveals hidden cards.
 - **`test/soak.js`** plays 5,000 bot games. It also checks that every language has the same text keys.
+- **`test/relay.js`** checks the HTTP and WebSocket endpoints, room lifecycle, reconnect behavior, and browser networking scripts. With OpenSSL installed, it also checks TLS certificate reload.
 
 GitHub Pages serves the site from `main`, so pushing to `main` publishes it.
