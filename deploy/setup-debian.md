@@ -60,17 +60,19 @@ export DuckDNS_Token
 unset DuckDNS_Token
 ```
 
-**EN.** Keep the root acme.sh configuration private. It stores the DNS credentials for automatic renewal. The first install puts the files in place so systemd can start the relay. The second registers the reload hook. On each renewal, the hook sends SIGHUP to load the new certificate while established games stay connected. [acme.sh certificate installation](https://github.com/acmesh-official/acme.sh#3-install-the-certificate-to-apachenginx)
+**EN.** Keep the root acme.sh configuration private. It stores the DNS credentials for automatic renewal. The first install puts the files in place so systemd can start the relay. The second registers the reload hook. On renewal, the hook restores `root:lastcard` ownership and mode `0640` on both TLS files before sending SIGHUP. Established games stay connected while the relay loads the new certificate. [acme.sh certificate installation](https://github.com/acmesh-official/acme.sh#3-install-the-certificate-to-apachenginx)
 
-**ZH.** 请保护 root 的 acme.sh 配置，其中保存了自动续期所需的 DNS 凭据。第一次安装将证书复制到服务目录，供 systemd 启动中继。第二次安装登记重载命令。每次续期后，该命令发送 SIGHUP 加载新证书，已有游戏连接继续运行。[acme.sh 证书安装](https://github.com/acmesh-official/acme.sh#3-install-the-certificate-to-apachenginx)
+**ZH.** 请保护 root 的 acme.sh 配置，其中保存了自动续期所需的 DNS 凭据。第一次安装将证书复制到服务目录，供 systemd 启动中继。第二次安装登记重载命令。每次续期后，该命令先将两个 TLS 文件的属主和属组设为 `root:lastcard`，并将权限设为 `0640`，再发送 SIGHUP。中继加载新证书时，已有游戏连接继续运行。[acme.sh 证书安装](https://github.com/acmesh-official/acme.sh#3-install-the-certificate-to-apachenginx)
 
 ```sh
 "$acme" --install-cert -d "$domain" --ecc \
   --fullchain-file /etc/last-card/fullchain.pem --key-file /etc/last-card/privkey.pem
+chown root:lastcard /etc/last-card/fullchain.pem /etc/last-card/privkey.pem
+chmod 0640 /etc/last-card/fullchain.pem /etc/last-card/privkey.pem
 systemctl enable --now lastcard-relay
 "$acme" --install-cert -d "$domain" --ecc \
   --fullchain-file /etc/last-card/fullchain.pem --key-file /etc/last-card/privkey.pem \
-  --reloadcmd "systemctl reload lastcard-relay"
+  --reloadcmd 'cd /etc/last-card && chown root:lastcard fullchain.pem privkey.pem && chmod 0640 fullchain.pem privkey.pem && systemctl reload lastcard-relay'
 ```
 
 ## 4. Open 8443 and verify / 放行 8443 并验证

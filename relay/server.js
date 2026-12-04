@@ -64,7 +64,7 @@ function readFrames(client, chunk, onMessage, close) {
       client.pending = expanded;
     }
     chunk.copy(client.pending, client.pendingBytes);
-    input = client.pending.subarray(0, bytes);
+    input = client.pending.slice(0, bytes);
   }
   const received = input.length;
   while (!client.closing && input.length >= 2) {
@@ -112,14 +112,14 @@ function readFrames(client, chunk, onMessage, close) {
 
     const payload = Buffer.allocUnsafe(length);
     for (let i = 0; i < length; i++) payload[i] = input[header + 4 + i] ^ input[header + (i % 4)];
-    input = input.subarray(end);
+    input = input.slice(end);
 
     if (op === 8) {
-      if (length === 1 || (length >= 2 && !validCloseCode(payload.readUInt16BE()))) {
+      if (length === 1 || (length >= 2 && !validCloseCode(payload.readUInt16BE(0)))) {
         close(client, 1002);
         return;
       }
-      try { if (length > 2) utf8.decode(payload.subarray(2)); }
+      try { if (length > 2) utf8.decode(payload.slice(2)); }
       catch (err) { close(client, 1007); return; }
       close(client, payload);
     } else if (op === 9) {
@@ -132,7 +132,7 @@ function readFrames(client, chunk, onMessage, close) {
       payload.copy(client.fragments, client.fragmentBytes);
       client.fragmentBytes += length;
       if (fin) {
-        const message = client.fragments.subarray(0, client.fragmentBytes);
+        const message = client.fragments.slice(0, client.fragmentBytes);
         client.fragments = null;
         client.fragmentBytes = 0;
         onMessage(client, message);

@@ -96,14 +96,14 @@ async function connect(port, { target = '/ws', origin, firstFrame, status = 101,
     if (!handshake) {
       const end = input.indexOf('\r\n\r\n');
       if (end < 0) return;
-      const headers = input.subarray(0, end).toString();
+      const headers = input.slice(0, end).toString();
       assert.match(headers, new RegExp('^HTTP/1\\.1 ' + status + ' '));
       if (status === 101) {
         const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
         assert(headers.includes('Sec-WebSocket-Accept: ' + accept));
       }
       handshake = true;
-      input = input.subarray(end + 4);
+      input = input.slice(end + 4);
     }
     while (input.length >= 2) {
       const op = input[0] & 0x0f;
@@ -118,8 +118,8 @@ async function connect(port, { target = '/ws', origin, firstFrame, status = 101,
         length = input.readUInt32BE(6); header = 10;
       }
       if (input.length < header + length) break;
-      const payload = input.subarray(header, header + length);
-      input = input.subarray(header + length);
+      const payload = input.slice(header, header + length);
+      input = input.slice(header + length);
       if (op === 9 && autoPong) socket.write(maskedFrame(10, payload));
       else frames.push({ op, payload });
     }
@@ -159,7 +159,7 @@ async function connect(port, { target = '/ws', origin, firstFrame, status = 101,
     raw(op, data, opts) { socket.write(maskedFrame(op, data, opts)); },
     send(data) { socket.write(maskedFrame(1, JSON.stringify(data))); },
     async json() { return JSON.parse((await next(1)).toString()); },
-    async closeCode(code) { assert.equal((await next(8)).readUInt16BE(), code); await ended; }
+    async closeCode(code) { assert.equal((await next(8)).readUInt16BE(0), code); await ended; }
   };
 }
 
@@ -232,19 +232,19 @@ async function relayTest() {
 
     const large = { text: 'cards 👑 '.repeat(900) };
     const bytes = maskedFrame(1, JSON.stringify({ op: 'msg', data: large }));
-    a.socket.write(bytes.subarray(0, 3));
+    a.socket.write(bytes.slice(0, 3));
     await delay(5);
-    a.socket.write(bytes.subarray(3, 18));
+    a.socket.write(bytes.slice(3, 18));
     await delay(5);
-    a.socket.write(bytes.subarray(18));
+    a.socket.write(bytes.slice(18));
     assert.deepEqual(await host.json(), { op: 'msg', gid: gidA, data: large });
 
     const text = Buffer.from(JSON.stringify({ op: 'msg', data: '牌' }));
     const split = text.indexOf(Buffer.from('牌')) + 1;
     a.socket.write(Buffer.concat([
-      maskedFrame(1, text.subarray(0, split), { fin: false }),
+      maskedFrame(1, text.slice(0, split), { fin: false }),
       maskedFrame(9, 'ping in the middle'),
-      maskedFrame(0, text.subarray(split))
+      maskedFrame(0, text.slice(split))
     ]));
     assert.equal((await a.next(10)).toString(), 'ping in the middle');
     assert.deepEqual(await host.json(), { op: 'msg', gid: gidA, data: '牌' });
@@ -296,7 +296,7 @@ async function relayTest() {
     for (const length of [32769, 65536]) {
       const client = await connect(port);
       // The parser can reject a declared length before buffering its body.
-      client.socket.write(maskedFrame(1, Buffer.alloc(length)).subarray(0, 14));
+      client.socket.write(maskedFrame(1, Buffer.alloc(length)).slice(0, 14));
       await client.closeCode(1009);
     }
     const fragmented = await connect(port);
@@ -443,8 +443,16 @@ function browserHarness() {
     isHost() { return !!page.net && page.net.role === 'host'; },
     isGuest() { return !!page.net && page.net.role === 'guest'; },
     $(id) {
-      if (!elements.has(id)) elements.set(id, { disabled: false, textContent: '',
-        parentNode: { insertBefore() {} }, classList: { add() {}, remove() {}, toggle() {} } });
+      if (!elements.has(id)) {
+        const classes = new Set(id === 'netNotice' ? ['hidden'] : []);
+        elements.set(id, { disabled: false, textContent: '', parentNode: { insertBefore() {} },
+          classList: {
+            add: name => classes.add(name),
+            remove: name => classes.delete(name),
+            contains: name => classes.has(name),
+            toggle(name, force) { if (force) classes.add(name); else classes.delete(name); }
+          } });
+      }
       return elements.get(id);
     },
     net: null, G: null, MAX_PLAYERS: 6, SFX: { unlock() {} }, cfg: { netName: 'Alex', rules: {} },
@@ -496,6 +504,11 @@ function browserTest() {
   const invite = new URL(page.$('shareMsg').textContent);
   assert.equal(invite.searchParams.get('room'), 'ABCDE');
   assert.equal(invite.searchParams.get('relay'), url + '?test=a&b=2');
+  page.location.searchParams.set('relay', 'ws://remote.example/ws');
+  page.$('shareBtn').onclick();
+  const fallbackInvite = new URL(page.$('shareMsg').textContent);
+  assert.equal(fallbackInvite.searchParams.get('room'), 'ABCDE');
+  assert.equal(fallbackInvite.searchParams.has('relay'), false, 'an invalid override must not be shared');
 
   const hello = cid => ({ t: 'hello', v: 1, cid, name: 'Guest ' + cid });
   for (const gid of [1, 2]) {
@@ -549,8 +562,11 @@ function browserTest() {
   guest.page.guestBeat();
   assert.equal(guest.sockets[0].readyState, 1, 'guests retain an open relay during host grace');
   assert(guest.page.net.lostAt > 0);
-  guest.sockets[0].receive(lobby);
+  const notice = guest.page.$('netNotice').classList;
+  assert.equal(notice.contains('hidden'), false);
+  guest.sockets[0].receive({ op: 'msg', data: { t: 'ping' } });
   assert.equal(guest.page.net.lostAt, 0);
+  assert.equal(notice.contains('hidden'), true);
   guest.sockets[0].closed();
   guest.page.guestBeat();
   guest.sockets[1].opened();

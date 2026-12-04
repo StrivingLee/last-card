@@ -2160,18 +2160,21 @@
   var CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0, 1
   // The free matchmaking service can take several seconds to answer, so it gets its own, longer limit.
   var HEARTBEAT = 3000, TIMEOUT = 10000, FIRST_CONNECT = 15000, BROKER = 30000;
+  function websocketUrl(value) {
+    if (!value || !/^wss?:\/\//i.test(value)) return null;
+    try {
+      var url = new URL(value);
+      if (url.username || url.password || url.hash) return null;
+      if (location.protocol === 'https:' && url.protocol === 'ws:' &&
+          url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') return null;
+      return url.href;
+    } catch (e) { return null; }
+  }
+  function explicitRelayUrl() {
+    return websocketUrl(new URLSearchParams(location.search).get('relay'));
+  }
   function resolveRelayUrl() {
-    function websocketUrl(value) {
-      if (!value || !/^wss?:\/\//i.test(value)) return null;
-      try {
-        var url = new URL(value);
-        if (url.username || url.password || url.hash) return null;
-        if (location.protocol === 'https:' && url.protocol === 'ws:' &&
-            url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') return null;
-        return url.href;
-      } catch (e) { return null; }
-    }
-    var explicit = websocketUrl(new URLSearchParams(location.search).get('relay'));
+    var explicit = explicitRelayUrl();
     if (explicit) return explicit;
     if (window.__lastcardRelay) {
       try {
@@ -2612,6 +2615,7 @@
   function guestData(m) {
     if (!m || typeof m !== 'object') return;
     net.seen = Date.now();
+    if (net.joined && net.lostAt) { net.lostAt = 0; $('netNotice').classList.add('hidden'); }
     if (m.t === 'ping') return;
     if (m.t === 'reject') {
       var why = { version: T.needRefresh, started: T.roomStarted, full: T.roomFull }[m.why] || T.netFail;
@@ -2622,7 +2626,6 @@
       notice(T.closedTitle, m.t === 'kicked' ? T.kickedText : T.closedText); return;
     }
     if (!net.joined) { net.joined = true; busy(false); netMsg(''); session('lastcard.room', net.code); }
-    if (net.lostAt) { net.lostAt = 0; $('netNotice').classList.add('hidden'); }
     if (m.t === 'lobby') {
       net.lobby = m; mySeat = m.you; net.round = null;
       if (G) clearTable();
@@ -2702,8 +2705,8 @@
   $('shareBtn').onclick = function () {
     if (!net) return;
     var url = location.origin + location.pathname + '?room=' + net.code;
-    var relay = new URLSearchParams(location.search).get('relay');
-    if (relay !== null) url += '&relay=' + encodeURIComponent(relay);
+    var relay = explicitRelayUrl();
+    if (relay) url += '&relay=' + encodeURIComponent(relay);
     function show(t) { $('shareMsg').textContent = t; }
     if (navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches) {
       navigator.share({ title: document.title, url: url }).catch(function () {});
