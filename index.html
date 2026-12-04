@@ -651,7 +651,7 @@
     var wild = isWild(card);
     if (wild && hand.length > 1 && COLORS.indexOf(color) < 0) return fail('Choose a colour');
     var swap = needsTarget(state, p, card);
-    if (swap && (typeof target !== 'number' || target === p || target < 0 || target >= state.players.length)) return fail('Choose a player');
+    if (swap && (!(typeof target === 'number' && target % 1 === 0) || target === p || target < 0 || target >= state.players.length)) return fail('Choose a player');
     var hadColour = hand.some(function (c) { return c.color === state.activeColor; });
     var prev = state.pending;
 
@@ -2349,6 +2349,7 @@
     if (net) return;
     code = cleanCode(code);
     if (code.length !== 5) { netMsg(T.badCode, true); return; }
+    session('lastcard.cid', clientId); // the id that gets this tab its seat back after a reload
     SFX.unlock(); busy(true); netMsg(T.netConnecting);
     loadPeer().then(function () {
       if (net) return;
@@ -2372,7 +2373,12 @@
     net.conn = conn; net.tried = Date.now();
     if (!net.dialled) net.dialled = net.tried;
     conn.on('open', function () {
-      if (!net || net.conn !== conn) return;
+      if (!net || net.peer.destroyed) { conn.close(); return; }
+      if (net.conn !== conn) { // an earlier attempt got through after a newer one started: keep whichever opens first
+        if (net.conn && net.conn.open) { conn.close(); return; }
+        try { net.conn.close(); } catch (e) {}
+        net.conn = conn;
+      }
       net.seen = Date.now();
       netSend(conn, { t: 'hello', v: PROTO, cid: clientId, name: myNetName() });
     });
@@ -2397,7 +2403,7 @@
     }
     if (!net.lostAt) guestLost();
     if (now - net.lostAt > 45000) $('netNoticeText').textContent = T.closedText; // probably gone for good
-    if (now - net.tried > 5000 && net.peer.open) guestConnect(); // keep trying; the host may only have blipped
+    if (now - net.tried > 8000 && net.peer.open) guestConnect(); // keep trying; the host may only have blipped
   }
   function guestLost() {
     if (!isGuest() || !net.joined || net.lostAt) return;

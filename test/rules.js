@@ -323,6 +323,17 @@ function checkViews(s) {
   checkViews(t);
 }
 
+{
+  // Online moves come from other people's pages: a swap target must be a real seat number.
+  const t = table({ sevenZero: true }, [[num('sun', 7), num('sun', 2)], [num('leaf', 2)], [num('wave', 4)]]);
+  for (const bad of [NaN, 1.5, '1', null, Infinity]) {
+    const r = E.play(t, 0, t.players[0].hand[0].id, null, false, bad);
+    assert(!r.ok, 'refuses swap target ' + bad);
+    assert.strictEqual(t.players[0].hand.length, 2, 'nothing played for target ' + bad);
+  }
+  ok(E.play(t, 0, t.players[0].hand[0].id, null, false, 1));
+}
+
 // ---- fuzz: random rule sets, bots only; invariants and legalMoves agreement ----
 function rng(seed) { return () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296); }
 const R = rng(42);
