@@ -58,7 +58,7 @@
   .ruleopt .seg button { padding: 7px 10px; font-size: 13px; }
   .ruleopt.off { opacity: .45; }
   .fine { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 10px 0 0; }
-  .menurules { text-align: left; max-height: 34vh; overflow: auto; margin: 0 0 14px; font-size: 13px; border-top: 1px solid var(--line); }
+  .menurules { text-align: left; max-height: 34vh; overflow-y: auto; padding-inline-end: 14px; scrollbar-gutter: stable; margin: 0 0 14px; font-size: 13px; border-top: 1px solid var(--line); }
   .menurules h4 { margin: 10px 0 4px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
   .menurules div div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
   .menurules div div b { font-weight: 600; text-align: right; }
@@ -70,8 +70,14 @@
   #lobby { max-width: 460px; margin: 0 auto; padding: 24px 16px 40px; }
   .roomcode { font: 800 40px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; text-align: center;
     color: var(--accent); margin: 4px 0 12px; user-select: all; }
-  .lrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .lrow { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .lrow:last-child { border-bottom: 0; }
+  .lrow-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .lctrl { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ctrl-btn { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 5px 11px; font-size: 13px; color: var(--muted); }
+  .ctrl-btn.on { background: var(--accent); color: #2a1c05; border-color: transparent; font-weight: 600; }
+  .ctrl-btn:disabled { opacity: .45; cursor: default; }
+  .pill.auto { background: var(--accent); border-color: transparent; color: #2a1c05; font-weight: 600; }
   .lrow .nm { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); flex: none; }
   .pill.me { border-color: var(--accent); color: var(--accent); }
@@ -80,12 +86,24 @@
   .joinrow input { text-transform: uppercase; letter-spacing: .12em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .neterr { color: #ff9b8a; }
   .seat .tag.away { background: var(--muted); color: var(--bg); }
+  .seat .tag.auto { background: var(--accent); color: #2a1c05; }
+  #lobbyAutoVis .seg button, .menuauto .seg button { padding: 7px 11px; font-size: 13px; }
+  .menuauto { text-align: left; margin: 0 0 12px; font-size: 13px; border-top: 1px solid var(--line); }
+  .menuauto h4 { margin: 10px 0 4px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  .menuauto .hint { margin: 4px 0 6px; }
+  .menuauto-list { max-height: 30vh; overflow-y: auto; padding-inline-end: 14px; scrollbar-gutter: stable; }
+  .menuauto-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .menuauto-row:last-child { border-bottom: 0; }
+  .menuauto-row .nm { flex: 1 1 100%; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* ---------- game ---------- */
   #game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto;
     padding-top: env(safe-area-inset-top); }
   .topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; }
   .topbar b { font-size: 17px; } .topbar b span { color: var(--accent); }
+  .topbar .row-btns { flex-wrap: nowrap; }
+  .autobtn.on { background: var(--accent); color: #2a1c05; border-color: transparent; font-weight: 700; }
+  .autobtn.on:disabled { opacity: .8; }
   .seats { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 8px; scrollbar-width: none; }
   .seat { flex: none; min-width: 88px; padding: 7px 10px; border-radius: 11px; border: 1px solid var(--line);
     background: rgba(0,0,0,.2); transition: border-color .2s, background .2s; }
@@ -161,7 +179,8 @@
   /* ---------- overlays ---------- */
   .overlay { position: fixed; inset: 0; background: rgba(8,12,11,.92); display: grid; place-items: center; z-index: 10; padding: 16px; }
   .overlay.soft { background: rgba(8,12,11,.7); }
-  .dialog { background: var(--felt); border: 1px solid var(--line); border-radius: 18px; padding: 22px 18px; width: 100%; max-width: 380px; text-align: center; }
+  .dialog { background: var(--felt); border: 1px solid var(--line); border-radius: 18px; padding: 22px 18px; width: 100%; max-width: 380px; text-align: center;
+    max-height: calc(100dvh - 32px); overflow-y: auto; scrollbar-gutter: stable; }
   .dialog h3 { margin: 0 0 6px; font-size: 22px; }
   .dialog p { color: var(--muted); margin: 0 0 16px; }
   .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -261,6 +280,11 @@
     <div id="lobbyList"></div>
     <div class="row-btns" style="margin-top:8px"><button class="btn" id="lobbyAddBot" data-i18n="addBot"></button></div>
     <p class="hint" id="lobbyHint"></p>
+    <p class="hint hidden" id="lobbyAutoNote"></p>
+    <div class="opt hidden" id="lobbyAutoVis">
+      <div><span data-i18n="autoVisLabel"></span><small data-i18n="autoVisHelp"></small></div>
+      <div class="seg" id="lobbyAutoSeg"><button data-v="hidden" data-i18n="autoHidden"></button><button data-v="public" data-i18n="autoPublic"></button></div>
+    </div>
   </div>
   <div id="lobbyRulesSlot"></div>
   <div class="panel" id="lobbyRulesView">
@@ -275,7 +299,10 @@
 <section id="game" class="hidden">
   <div class="topbar">
     <b data-i18n-html="brandHtml"></b>
-    <button class="btn" id="menuBtn" data-i18n="menu"></button>
+    <span class="row-btns">
+      <button class="btn autobtn hidden" id="autoBtn"></button>
+      <button class="btn" id="menuBtn" data-i18n="menu"></button>
+    </span>
   </div>
   <div class="seats" id="seats"></div>
   <div class="table">
@@ -352,6 +379,7 @@
     <div class="seg langseg" style="margin-bottom:10px"><button data-v="en">English</button><button data-v="fr">Français</button><button data-v="zh">中文</button></div>
     <div class="opt" style="justify-content:center;gap:12px"><span data-i18n="sound"></span>
       <div class="seg" id="menuSound"><button data-v="on" data-i18n="on"></button><button data-v="off" data-i18n="off"></button></div></div>
+    <div class="menuauto hidden" id="menuAuto"></div>
     <div class="menurules"><h4 data-i18n="rulesNow"></h4><div id="menuRules"></div></div>
     <div class="row-btns" style="justify-content:center">
       <button class="btn primary" id="resumeBtn" data-i18n="resume"></button>
@@ -1078,6 +1106,17 @@
     lobbyGuestSub: function (name) { return 'Waiting for ' + name + ' to deal…'; },
     lobbySeats: function (n, max) { return n + ' of ' + max + ' seats taken. A bot plays for anyone who drops out until they’re back.'; },
     hostTag: 'Host', youTag: 'You', botTag: 'Bot', awayTag: 'Offline',
+    autoBtn: 'Bot play', autoBtnOn: 'Bot play ✓', autoBtnLocked: 'Bot play (host)', autoTag: 'Auto',
+    canAutoBtn: 'Can self-auto', autoSection: 'Bot autopilot',
+    autoVisLabel: 'Show bot play', autoVisHelp: 'Hidden: only the host and that player know. Public: everyone sees an Auto tag.',
+    autoHidden: 'Hidden', autoPublic: 'Public',
+    autoPermHint: 'The host lets you hand your turns to a bot — use the Bot play button.',
+    autoHostNote: 'The host has a bot playing your turns.',
+    autoSeenAll: 'Everyone can see when a bot plays for you.',
+    autoSeenHidden: 'Only you and the host know when a bot plays for you.',
+    stMyAuto: 'A bot is playing your turn.',
+    stMyAutoHidden: 'A bot is playing your turn (hidden from the other players).',
+    stAutoPlay: function (n) { return 'A bot is playing for ' + n + '…'; },
     leaveRoom: 'Leave room',
     backToLobby: 'Back to lobby',
     waitHost: 'Waiting for the host…',
@@ -1249,6 +1288,17 @@
     lobbyGuestSub: function (name) { return 'En attente de la distribution par ' + name + '…'; },
     lobbySeats: function (n, max) { return n + ' places sur ' + max + ' occupées. Un bot joue pour quiconque se déconnecte, jusqu’à son retour.'; },
     hostTag: 'Hôte', youTag: 'Vous', botTag: 'Bot', awayTag: 'Hors ligne',
+    autoBtn: 'Jeu auto', autoBtnOn: 'Jeu auto ✓', autoBtnLocked: 'Jeu auto (hôte)', autoTag: 'Auto',
+    canAutoBtn: 'Auto autorisé', autoSection: 'Pilote automatique',
+    autoVisLabel: 'Afficher le jeu auto', autoVisHelp: 'Masqué : seuls l’hôte et le joueur concerné le savent. Public : tout le monde voit une étiquette Auto.',
+    autoHidden: 'Masqué', autoPublic: 'Public',
+    autoPermHint: 'L’hôte vous permet de confier vos tours à un bot — utilisez le bouton Jeu auto.',
+    autoHostNote: 'L’hôte a confié vos tours à un bot.',
+    autoSeenAll: 'Tout le monde voit quand un bot joue pour vous.',
+    autoSeenHidden: 'Seuls vous et l’hôte savez quand un bot joue pour vous.',
+    stMyAuto: 'Un bot joue votre tour.',
+    stMyAutoHidden: 'Un bot joue votre tour (les autres joueurs ne le voient pas).',
+    stAutoPlay: function (n) { return 'Un bot joue pour ' + n + '…'; },
     leaveRoom: 'Quitter la salle',
     backToLobby: 'Retour à la salle',
     waitHost: 'En attente de l’hôte…',
@@ -1420,6 +1470,17 @@
     lobbyGuestSub: function (name) { return '等待 ' + name + ' 发牌…'; },
     lobbySeats: function (n, max) { return '已占 ' + n + ' / ' + max + ' 个座位。有人掉线时由机器人代打，直到其回来。'; },
     hostTag: '房主', youTag: '你', botTag: '机器人', awayTag: '离线',
+    autoBtn: '机器人代打', autoBtnOn: '代打中 ✓', autoBtnLocked: '代打中（房主设置）', autoTag: '托管',
+    canAutoBtn: '托管权限', autoSection: '机器人托管',
+    autoVisLabel: '显示托管', autoVisHelp: '隐藏：只有房主和本人知道。公开：所有人都能看到“托管”标记。',
+    autoHidden: '隐藏', autoPublic: '公开',
+    autoPermHint: '房主允许你让机器人代打，点“机器人代打”按钮即可。',
+    autoHostNote: '房主已让机器人替你出牌。',
+    autoSeenAll: '机器人替你出牌时，所有人都能看到。',
+    autoSeenHidden: '机器人替你出牌时，只有你和房主知道。',
+    stMyAuto: '机器人正在替你出牌。',
+    stMyAutoHidden: '机器人正在替你出牌（其他玩家看不到）。',
+    stAutoPlay: function (n) { return '机器人正在替 ' + n + ' 出牌…'; },
     leaveRoom: '离开房间',
     backToLobby: '返回房间',
     waitHost: '等待房主…',
@@ -1531,7 +1592,7 @@
     if (G && !$('handoff').classList.contains('hidden')) fillHandoff();
     if (G && !$('over').classList.contains('hidden')) fillOver();
     if (pendingWild && !$('picker').classList.contains('hidden')) (pendingWild.target ? openTarget : openPicker)(pendingWild.card);
-    if (G && !$('menu').classList.contains('hidden')) renderMenuRules();
+    if (G && !$('menu').classList.contains('hidden')) { renderMenuRules(); renderMenuAuto(true); }
     renderLobby(); netButtons();
   }
   function applyStatic() {
@@ -1759,8 +1820,25 @@
   function multiHuman() { return !net && humanIdx().length > 1; }
   function isGuest() { return !!net && net.role === 'guest'; }
   function isHost() { return !!net && net.role === 'host'; }
-  // Online host: a person who dropped out is played by a bot until they reconnect.
-  function playsAsBot(i) { return G.players[i].isBot || (isHost() && net.started && !net.seats[i].online); }
+  // Online host: a person who dropped out, or whose seat has bot autopilot on, is played by a bot.
+  function playsAsBot(i) {
+    return G.players[i].isBot || (isHost() && net.started && !!net.seats[i] && (!net.seats[i].online || !!net.seats[i].auto));
+  }
+  // Online: is a bot playing this device's seat? A guest learns it from the host.
+  function myAuto() {
+    return !!(net && mySeat != null && (isHost() ? (net.seats[mySeat] && net.seats[mySeat].auto) : (net.auto && net.auto[mySeat])));
+  }
+  function myCanAuto() { return isHost() || (isGuest() && !!net.myCanAuto); }
+  // Whether this device may show seat i as on autopilot (a guest only gets what the host lets it see).
+  function seatAutoShown(i) {
+    return !!(net && (!G || !G.players[i] || !G.players[i].isBot) &&
+      (isHost() ? (net.seats[i] && net.seats[i].auto) : (net.auto && net.auto[i])));
+  }
+  // Autopilot took over this seat: drop any half-made choice.
+  function autoTookOver() {
+    called = false;
+    if (pendingWild) { pendingWild = null; $('picker').classList.add('hidden'); }
+  }
 
   /** mode: 'new' (from setup: fresh scores), 'watch' (all bots, from setup), or 'again' (keep scores). */
   function startGame(mode) {
@@ -1791,11 +1869,12 @@
     $('setup').classList.add('hidden'); $('lobby').classList.add('hidden'); $('game').classList.remove('hidden');
   }
 
-  // Drive the game forward: schedule bots, show handoffs.
-  function step() {
+  // Drive the game forward: schedule bots, show handoffs. syncOnly (online host): send the table to that seat
+  // only, for a change no one else may see; ordinary calls send it to everyone.
+  function step(syncOnly) {
     clearTimeout(timer);
     sfxSinceLast();
-    hostSync(); // first: it also refreshes who is online, which render() shows
+    hostSync(syncOnly); // first: it also refreshes who is online, which render() shows
     render();
     if (paused || hold) return;
     if (G.phase === 'over') { timer = setTimeout(showOver, 900); return; }
@@ -1839,9 +1918,10 @@
 
   // ---------- human actions ----------
   function myTurn() {
-    return G && G.phase !== 'over' && !paused && viewer === G.current && !G.players[G.current].isBot && !(isGuest() && net.waiting);
+    return G && G.phase !== 'over' && !paused && viewer === G.current && !G.players[G.current].isBot && !(isGuest() && net.waiting) && !myAuto();
   }
   function turnPing() {
+    if (myAuto()) return;
     var cur = G.current;
     if (G.phase === 'over' || G.players[cur].isBot || multiHuman() || lastTurnPing === G.turn || (net && cur !== mySeat)) return;
     lastTurnPing = G.turn;
@@ -1851,7 +1931,8 @@
   function remote(mv) {
     if (!isGuest()) return false;
     net.waiting = true;
-    netSend(net.conn, { t: 'move', mv: mv });
+    // Which table the move was made on, so the host can drop it if the turn moved on in the meantime.
+    netSend(net.conn, { t: 'move', mv: mv, round: net.round, turn: G.turn, logN: G.logN });
     called = false;
     render();
     return true;
@@ -1947,6 +2028,7 @@
     if (!net) { paused = true; clearTimeout(timer); }
     applyStatic(); setSeg('menuSound', cfg.sound); renderMenuRules(); netButtons();
     $('menu').classList.remove('hidden');
+    renderMenuAuto(true);
   };
   $('resumeBtn').onclick = function () {
     $('menu').classList.add('hidden');
@@ -2039,6 +2121,8 @@
   function render() {
     if (!G) return;
     var over = G.phase === 'over';
+    if (myAuto()) autoTookOver();
+    renderAutoBtn();
     // seats
     var seats = $('seats'); seats.innerHTML = '';
     G.players.forEach(function (p, i) {
@@ -2055,6 +2139,7 @@
       if (net && net.online && net.online[i] === false) {
         var aw = document.createElement('span'); aw.className = 'tag away'; aw.textContent = T.awayTag; ct.appendChild(aw);
       }
+      if (seatAutoShown(i)) { var au = document.createElement('span'); au.className = 'tag auto'; au.textContent = T.autoTag; ct.appendChild(au); }
       if (net && i === mySeat) nm.textContent += ' · ' + T.youTag;
       s.appendChild(nm); s.appendChild(ct); seats.appendChild(s);
     });
@@ -2085,6 +2170,8 @@
       var held = G.players[hold.who].hand.filter(function (c) { return hold.ids.indexOf(c.id) >= 0; });
       status = held.length === 1 ? T.stHeld(cardName(held[0])) : T.endTurn;
     }
+    else if (net && G.current === mySeat && myAuto()) status = (isHost() ? !net.showAuto : !net.autoVisible) ? T.stMyAutoHidden : T.stMyAuto;
+    else if (seatAutoShown(G.current)) status = T.stAutoPlay(pl.name);
     else if (pl.isBot) status = T.stThinking(pl.name);
     else if (!mine) status = T.stWaiting(pl.name);
     else if (G.pending) status = has('challenge') ? T.stPendingCh(G.pending.n) : T.stPending(G.pending.n);
@@ -2138,6 +2225,75 @@
     $('passBtn').dataset.mode = mode || '';
   }
 
+  // Online: the bot-play toggle next to Menu. Shown to anyone allowed to use it, and, as a locked
+  // indicator, to a guest the host has put on autopilot.
+  function renderAutoBtn() {
+    var b = $('autoBtn'), can = !!net && myCanAuto(), on = !!net && myAuto();
+    b.classList.toggle('hidden', !net || (!can && !on));
+    b.classList.toggle('on', on);
+    b.disabled = !can;
+    b.textContent = !can ? T.autoBtnLocked : on ? T.autoBtnOn : T.autoBtn;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  $('autoBtn').onclick = function () {
+    if (!net || mySeat == null || !myCanAuto()) return;
+    var on = !myAuto();
+    if (isHost()) hostSetAuto(mySeat, on);
+    else if (net.conn && net.conn.open) netSend(net.conn, { t: 'auto', on: on });
+  };
+  function toggleBtn(text, on, onclick) {
+    var b = document.createElement('button'); b.className = 'ctrl-btn' + (on ? ' on' : '');
+    b.textContent = text; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = onclick;
+    return b;
+  }
+  function autoVisSeg(cls) {
+    var seg = document.createElement('div'); seg.className = 'seg' + (cls ? ' ' + cls : '');
+    [false, true].forEach(function (pub) {
+      var b = document.createElement('button'); b.textContent = pub ? T.autoPublic : T.autoHidden;
+      if (!!net.showAuto === pub) b.className = 'on';
+      b.onclick = function () { hostSetShowAuto(pub); };
+      seg.appendChild(b);
+    });
+    return seg;
+  }
+  // In-game menu: the host's autopilot controls, or a guest's own note. Rebuilt only when something
+  // it shows changed, so a bot move while the menu is open doesn't swap a button out from under a tap.
+  var menuAutoKey = null;
+  function renderMenuAuto(force) {
+    var box = $('menuAuto');
+    var key = !net ? '' : JSON.stringify([lang, net.role, mySeat, myCanAuto(), myAuto(), isHost() ? !!net.showAuto : !!net.autoVisible,
+      isHost() ? net.seats.map(function (s) { return [s.name, s.kind, !!s.auto, !!s.canAuto]; }) : null]);
+    if (!force && key === menuAutoKey) return;
+    menuAutoKey = key;
+    box.innerHTML = '';
+    var show = isHost() || (isGuest() && (myCanAuto() || myAuto()));
+    box.classList.toggle('hidden', !show);
+    if (!show) return;
+    var h = document.createElement('h4'); h.textContent = T.autoSection; box.appendChild(h);
+    if (isGuest()) {
+      var p = document.createElement('p'); p.className = 'hint';
+      p.textContent = (myCanAuto() ? T.autoPermHint : T.autoHostNote) + ' ' + (net.autoVisible ? T.autoSeenAll : T.autoSeenHidden);
+      box.appendChild(p);
+      return;
+    }
+    var vis = document.createElement('div'); vis.className = 'opt';
+    var lbl = document.createElement('div'); lbl.textContent = T.autoVisLabel;
+    var help = document.createElement('small'); help.textContent = T.autoVisHelp; lbl.appendChild(help);
+    vis.appendChild(lbl); vis.appendChild(autoVisSeg()); box.appendChild(vis);
+    var list = document.createElement('div'); list.className = 'menuauto-list';
+    net.seats.forEach(function (s, i) {
+      if (s.kind === 'bot') return;
+      var row = document.createElement('div'); row.className = 'menuauto-row';
+      var nm = document.createElement('span'); nm.className = 'nm';
+      nm.textContent = s.name + (i === mySeat ? ' · ' + T.youTag : '');
+      row.appendChild(nm);
+      row.appendChild(toggleBtn(T.autoBtn, !!s.auto, function () { hostSetAuto(i, !s.auto); }));
+      if (s.kind === 'guest') row.appendChild(toggleBtn(T.canAutoBtn, !!s.canAuto, function () { hostSetCanAuto(i, !s.canAuto); }));
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+  }
+
   var ORDER = { sun: 0, leaf: 1, wave: 2, ember: 3 };
   var KORDER = { num: 0, skip: 1, rev: 2, draw2: 3, wild: 4, wild4: 5 };
   function sortHand(h) {
@@ -2155,7 +2311,7 @@
   var PEER_SRI = 'sha512-iFU+yF1keEaLDC9HEwPfLMSRaS0unBHE14GEgx6pQKJXjp5v0tvX8xpfp2lgJ62XEjbYp/M5C3CAmej/PWXMyA==';
   var DEFAULT_RELAY = 'wss://204.141.204.32:8443/ws';
   var PEER_CFG = { config: { iceServers: [{ urls: ['stun:stun.miwifi.com:3478', 'stun:stun.chat.bilibili.com:3478', 'stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] } };
-  var PROTO = 1;                    // bump when messages change, so mismatched pages ask for a refresh
+  var PROTO = 2;                    // bump when messages change, so mismatched pages ask for a refresh
   var ID_PREFIX = 'lastcard-v1-';
   var CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0, 1
   // The free matchmaking service can take several seconds to answer, so it gets its own, longer limit.
@@ -2266,7 +2422,8 @@
     busy(false); netMsg('');
     net = n; mySeat = 0;
     net.started = false; net.round = 0; net.online = null;
-    net.seats = [{ name: myNetName() || T.defaultPlayer(1), kind: 'host', online: true }];
+    net.showAuto = false; net.auto = [false]; // bot autopilot is discreet unless the host makes it public
+    net.seats = [{ name: myNetName() || T.defaultPlayer(1), kind: 'host', online: true, auto: false, canAuto: true }];
     net.beat = setInterval(hostBeat, HEARTBEAT);
     // Closing the host's page ends the game for everyone, so ask first.
     window.onbeforeunload = function (e) { if (isHost() && net.seats.some(function (s) { return s.conn; })) { e.preventDefault(); e.returnValue = ''; } };
@@ -2368,7 +2525,8 @@
             var conn = n.guests.get(gid);
             if (seatOf(conn) < 0) netSend(conn, { t: 'hello?' });
           });
-          hostRefresh();
+          // Seats that left were handled by hostGone above; tell everyone who is online without restarting a bot.
+          hostRefresh(false);
         } else if (m.op === 'err' && !n.ready) {
           clearTimeout(n.connectTimeout);
           if (n.token) {
@@ -2396,13 +2554,14 @@
     if (i >= 0) net.seats[i].seen = Date.now();
     if (m.t === 'hello') hostHello(conn, m);
     else if (i < 0) return;
-    else if (m.t === 'move') hostMove(i, m.mv);
+    else if (m.t === 'move') hostMove(i, m.mv, m);
+    else if (m.t === 'auto') hostGuestAuto(i, m.on);
     else if (m.t === 'leave') hostGone(conn);
   }
   function hostHello(conn, m) {
     function refuse(why) { netSend(conn, { t: 'reject', why: why }); setTimeout(function () { conn.close(); }, 500); }
     if (m.v !== PROTO) { refuse('version'); return; }
-    var cid = String(m.cid || '').slice(0, 40), back = -1;
+    var cid = String(m.cid || '').slice(0, 40), back = -1, wasBot = curIsBot();
     net.seats.forEach(function (s, k) { if (s.kind === 'guest' && s.cid === cid) back = k; });
     if (back >= 0) { // the same browser tab coming back: give it its seat again
       var s = net.seats[back], old = s.conn;
@@ -2414,12 +2573,18 @@
       var at = net.seats.length;
       for (var k = 0; k < net.seats.length; k++) if (net.seats[k].kind === 'bot') { at = k; break; } // people before bots
       var humans = net.seats.filter(function (x) { return x.kind !== 'bot'; }).length;
-      net.seats.splice(at, 0, { name: cleanName(m.name) || T.defaultPlayer(humans + 1), kind: 'guest', cid: cid, conn: conn, online: true, seen: Date.now() });
+      net.seats.splice(at, 0, { name: cleanName(m.name) || T.defaultPlayer(humans + 1), kind: 'guest', cid: cid, conn: conn, online: true, seen: Date.now(),
+        auto: false, canAuto: false });
     }
-    hostRefresh();
+    hostRefresh(back >= 0 && wasBot !== curIsBot()); // a new seat only joins in the lobby
   }
-  function hostMove(i, mv) {
-    if (!net.started || !G || G.phase === 'over' || G.current !== i || !mv || typeof mv !== 'object') { sendState(i); return; }
+  function hostMove(i, mv, meta) {
+    var s = net.seats[i];
+    // A seat a bot is playing (offline or on autopilot) can't slip in moves of its own.
+    if (!net.started || !G || G.phase === 'over' || G.current !== i || !s || !s.online || s.auto || !mv || typeof mv !== 'object') { sendState(i); return; }
+    // A move made on an older table (sent before a bot played and handed the turn back, say) is dropped.
+    if (meta && ((meta.round != null && meta.round !== net.round) || (meta.turn != null && meta.turn !== G.turn) ||
+        (meta.logN != null && meta.logN !== G.logN))) { sendState(i); return; }
     var clean = { type: String(mv.type), cardId: Number(mv.cardId), color: mv.color == null ? null : String(mv.color),
       called: !!mv.called, target: mv.target == null ? undefined : Number(mv.target) };
     var r = E.applyMove(G, i, clean);
@@ -2429,10 +2594,10 @@
   function hostGone(conn) {
     var i = seatOf(conn);
     if (i < 0) return;
-    var s = net.seats[i];
+    var s = net.seats[i], wasBot = curIsBot();
     s.conn = null; s.online = false;
     if (!net.started) net.seats.splice(i, 1); // in the lobby the seat is simply freed
-    hostRefresh();
+    hostRefresh(wasBot !== curIsBot());
   }
   function hostKick(i) {
     var s = net.seats[i];
@@ -2450,27 +2615,85 @@
       if (now - (s.seen || now) > TIMEOUT) { var c = s.conn; try { c.close(); } catch (e) {} hostGone(c); }
     });
   }
-  // Something about the seats changed: during a round, let step() hand a dropped seat to a bot (or back).
-  function hostRefresh() {
-    if (net.started && G && G.phase !== 'over') step();
-    else { hostSync(); if (G) render(); }
+  // Is a bot (a bot seat, or a person who is offline or on autopilot) playing the turn right now?
+  function curIsBot() {
+    if (!net || !net.started || !G || G.phase === 'over') return false;
+    var p = G.players && G.players[G.current], s = net.seats[G.current];
+    return !!p && (p.isBot || (!!s && (!s.online || !!s.auto)));
   }
-  function hostSync() {
+  // Seats changed. controlFlipped: whether a bot took over the current turn or handed it back; only then
+  // does step() restart the turn, so a bot that is already thinking keeps its timer. only: send to that seat alone.
+  function hostRefresh(controlFlipped, only) {
+    if (net.started && G && G.phase !== 'over' && controlFlipped) step(only);
+    else { hostSync(only); if (G) render(); }
+  }
+  // Send the table out: to every seat, or only to seat `only` when nobody else's view changed.
+  function hostSync(only) {
     if (!isHost()) return;
     net.online = net.seats.map(function (s) { return s.kind !== 'guest' || s.online; });
-    net.seats.forEach(function (s, i) { sendState(i); });
+    net.auto = net.seats.map(function (s) { return s.kind !== 'bot' && !!s.auto; });
+    if (only != null) sendState(only);
+    else net.seats.forEach(function (s, i) { sendState(i); });
     if (!net.started) renderLobby();
+    if (typeof renderMenuAuto === 'function' && !$('menu').classList.contains('hidden')) renderMenuAuto();
+  }
+  // Bot autopilot as seat i may see it: its own seat always, others only when the host made it public.
+  function autoFor(i) {
+    return net.seats.map(function (s, k) {
+      return s.kind !== 'bot' && !!s.auto && (net.showAuto || k === i);
+    });
   }
   function sendState(i) {
     var s = net.seats[i];
     if (!s || !s.conn) return;
+    // Only a guest who may use autopilot, or is on it, learns whether it is public.
+    var visible = (s.canAuto || s.auto) ? !!net.showAuto : false;
     if (!net.started || !G) {
-      netSend(s.conn, { t: 'lobby', you: i, rules: cfg.rules,
-        seats: net.seats.map(function (x, k) { return { name: x.name, kind: x.kind, online: net.online[k] }; }) });
+      netSend(s.conn, { t: 'lobby', you: i, rules: cfg.rules, canAuto: !!s.canAuto, autoVisible: visible,
+        seats: net.seats.map(function (x, k) {
+          return { name: x.name, kind: x.kind, online: net.online[k], auto: x.kind !== 'bot' && !!x.auto && (net.showAuto || k === i) };
+        }) });
       return;
     }
     netSend(s.conn, { t: 'state', round: net.round, you: i, s: E.viewFor(G, i), online: net.online,
+      auto: autoFor(i), canAuto: !!s.canAuto, autoVisible: visible,
       wins: wins, match: match, matchWinner: matchWinner, scored: G.phase === 'over' && counted === G });
+  }
+  // Host controls for bot autopilot. Turning it on or off for the seat whose turn it is takes effect at
+  // once; anything else only resends the table, so it never disturbs a bot that is already thinking.
+  // While autopilot is hidden, only the seat concerned hears about it: the others get no message at all.
+  function hostSetAuto(i, on) {
+    var s = isHost() && net.seats[i];
+    if (!s || s.kind === 'bot' || !!s.auto === !!on) return;
+    var wasBot = curIsBot();
+    s.auto = !!on;
+    if (i === mySeat && s.auto) {
+      called = false;
+      if (typeof pendingWild !== 'undefined' && pendingWild) { pendingWild = null; $('picker').classList.add('hidden'); }
+    }
+    hostRefresh(wasBot !== curIsBot(), net.showAuto ? null : i);
+  }
+  function hostSetCanAuto(i, on) {
+    var s = isHost() && net.seats[i];
+    if (!s || s.kind !== 'guest') return;
+    s.canAuto = !!on;
+    hostSync(i); // a permission is never shown to anyone else
+    if (G) render();
+  }
+  function hostSetShowAuto(on) {
+    if (!isHost()) return;
+    net.showAuto = !!on;
+    hostSync();
+    if (G) render();
+  }
+  // A guest asks to turn their own autopilot on or off; only a guest the host allowed may.
+  function hostGuestAuto(i, on) {
+    var s = net.seats[i];
+    if (!s || s.kind !== 'guest' || !s.canAuto) { sendState(i); return; }
+    if (!!s.auto === !!on) { sendState(i); return; }
+    var wasBot = curIsBot();
+    s.auto = !!on;
+    hostRefresh(wasBot !== curIsBot(), net.showAuto ? null : i);
   }
   function backToLobby() {
     clearTable();
@@ -2507,7 +2730,8 @@
   }
   function startGuest(code) {
     net = { role: 'guest', code: code, conn: null, joined: false, waiting: false, round: null,
-      seen: 0, since: Date.now(), dialled: 0, lostAt: 0, tried: 0, lobby: null, online: null };
+      seen: 0, since: Date.now(), dialled: 0, lostAt: 0, tried: 0, lobby: null, online: null,
+      auto: null, myCanAuto: false, autoVisible: false };
     net.beat = setInterval(guestBeat, HEARTBEAT);
   }
   function joinWsRoom(code, relay) {
@@ -2628,6 +2852,8 @@
     if (!net.joined) { net.joined = true; busy(false); netMsg(''); session('lastcard.room', net.code); }
     if (m.t === 'lobby') {
       net.lobby = m; mySeat = m.you; net.round = null;
+      net.auto = Array.isArray(m.seats) ? m.seats.map(function (x) { return !!(x && x.auto); }) : null;
+      net.myCanAuto = !!m.canAuto; net.autoVisible = !!m.autoVisible;
       if (G) clearTable();
       showLobby();
     } else if (m.t === 'state' && m.s && m.s.players) guestState(m);
@@ -2635,6 +2861,8 @@
   function guestState(m) {
     var fresh = m.round !== net.round;
     net.round = m.round; net.waiting = false; net.online = m.online;
+    net.auto = Array.isArray(m.auto) ? m.auto : null;
+    net.myCanAuto = !!m.canAuto; net.autoVisible = !!m.autoVisible;
     G = m.s; mySeat = m.you; viewer = mySeat;
     wins = m.wins || {}; match = m.match || {}; matchWinner = m.matchWinner || null;
     if (fresh) {
@@ -2642,7 +2870,9 @@
       SFX.play('deal');
       showGameScreen();
     } else if ($('game').classList.contains('hidden')) showGameScreen();
+    if (myAuto()) called = false;
     if (pendingWild && !myTurn()) { pendingWild = null; $('picker').classList.add('hidden'); }
+    if (typeof renderMenuAuto === 'function' && !$('menu').classList.contains('hidden')) renderMenuAuto();
     sfxSinceLast();
     render();
     turnPing();
@@ -2660,29 +2890,47 @@
   function renderLobby() {
     if (!net || $('lobby').classList.contains('hidden')) return;
     var host = isHost();
-    var seats = host ? net.seats.map(function (s, k) { return { name: s.name, kind: s.kind, online: net.online ? net.online[k] : true }; })
-      : (net.lobby ? net.lobby.seats : []);
+    var seats = host ? net.seats.map(function (s, k) {
+      return { name: s.name, kind: s.kind, online: net.online ? net.online[k] : true, auto: s.kind !== 'bot' && !!s.auto, canAuto: !!s.canAuto };
+    }) : (net.lobby ? net.lobby.seats : []);
     var me = host ? 0 : net.lobby ? net.lobby.you : -1;
     $('roomCode').textContent = net.code;
     $('lobbySub').textContent = host ? T.lobbyHostSub : T.lobbyGuestSub(seats[0] ? seats[0].name : '');
     var list = $('lobbyList'); list.innerHTML = '';
     seats.forEach(function (s, i) {
       var row = document.createElement('div'); row.className = 'lrow';
+      var main = document.createElement('div'); main.className = 'lrow-main'; row.appendChild(main);
       var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = (s.kind === 'bot' ? '🤖 ' : '') + s.name;
-      row.appendChild(nm);
-      function pill(text, cls) { var p = document.createElement('span'); p.className = 'pill' + (cls ? ' ' + cls : ''); p.textContent = text; row.appendChild(p); }
+      main.appendChild(nm);
+      function pill(text, cls) { var p = document.createElement('span'); p.className = 'pill' + (cls ? ' ' + cls : ''); p.textContent = text; main.appendChild(p); }
       if (i === me) pill(T.youTag, 'me');
       if (s.kind === 'host') pill(T.hostTag);
       if (s.kind === 'bot') pill(T.botTag);
+      if (s.kind !== 'bot' && s.auto) pill(T.autoTag, 'auto'); // a guest's list only carries what it may see
       if (!s.online) pill(T.awayTag, 'away');
       if (host && i > 0) {
         var del = document.createElement('button'); del.className = 'icon-btn'; del.textContent = '✕';
         del.setAttribute('aria-label', T.removePlayer);
         del.onclick = function () { hostKick(i); };
-        row.appendChild(del);
+        main.appendChild(del);
       }
+      var ctrl = document.createElement('div'); ctrl.className = 'lctrl';
+      if (host && s.kind !== 'bot') {
+        ctrl.appendChild(toggleBtn(T.autoBtn, s.auto, function () { hostSetAuto(i, !s.auto); }));
+        if (s.kind === 'guest') ctrl.appendChild(toggleBtn(T.canAutoBtn, s.canAuto, function () { hostSetCanAuto(i, !s.canAuto); }));
+      } else if (!host && i === me && myCanAuto()) {
+        ctrl.appendChild(toggleBtn(T.autoBtn, !!s.auto, function () {
+          if (net && net.conn && net.conn.open) netSend(net.conn, { t: 'auto', on: !s.auto });
+        }));
+      }
+      if (ctrl.children.length) row.appendChild(ctrl);
       list.appendChild(row);
     });
+    $('lobbyAutoVis').classList.toggle('hidden', !host);
+    if (host) Array.prototype.forEach.call($('lobbyAutoSeg').children, function (b) { b.className = (b.dataset.v === 'public') === !!net.showAuto ? 'on' : ''; });
+    var note = !host ? (myCanAuto() ? T.autoPermHint : myAuto() ? T.autoHostNote : '') : '';
+    $('lobbyAutoNote').textContent = note;
+    $('lobbyAutoNote').classList.toggle('hidden', !note);
     $('lobbyAddBot').classList.toggle('hidden', !host);
     $('lobbyAddBot').disabled = seats.length >= MAX_PLAYERS;
     $('lobbyHint').textContent = T.lobbySeats(seats.length, MAX_PLAYERS);
@@ -2697,9 +2945,12 @@
   $('lobbyAddBot').onclick = function () {
     if (!isHost() || net.seats.length >= MAX_PLAYERS) return;
     var bots = net.seats.filter(function (s) { return s.kind === 'bot'; }).length;
-    net.seats.push({ name: T.botNames[bots % T.botNames.length], kind: 'bot', online: true });
+    net.seats.push({ name: T.botNames[bots % T.botNames.length], kind: 'bot', online: true, auto: false, canAuto: false });
     hostSync();
   };
+  Array.prototype.forEach.call($('lobbyAutoSeg').children, function (b) {
+    b.onclick = function () { hostSetShowAuto(b.dataset.v === 'public'); };
+  });
   $('lobbyStart').onclick = function () { if (isHost() && net.seats.length >= 2) startGame('new'); };
   $('lobbyLeave').onclick = function () { netClose(); toSetup(); };
   $('shareBtn').onclick = function () {

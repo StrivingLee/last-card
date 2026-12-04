@@ -410,9 +410,40 @@ function compileScripts() {
   assert.doesNotMatch(index.match(/var PEER_CFG[^\n]+/)[0], /turn\.peerjs\.com/);
   assert.match(index, /function openHost[\s\S]*?peer\.on\('open', function \(\) \{\s*if \(opened\) return;/);
   assert.match(index, /net\.peer === peer && !net\.joined && !net\.conn/);
+  // Scrollable menu panels keep room for overlay scrollbars, and tall dialogs stay reachable.
+  const rule = sel => {
+    const m = index.match(new RegExp('\\n\\s*' + sel.replace(/[.]/g, '\\.') + ' \\{([^}]*)\\}'));
+    assert(m, 'CSS rule ' + sel);
+    return m[1];
+  };
+  const menurules = rule('.menurules');
+  assert.match(menurules, /overflow-y: auto/);
+  assert.doesNotMatch(menurules, /overflow: auto/);
+  assert.match(menurules, /padding-inline-end: 1[2-6]px/);
+  assert.match(menurules, /scrollbar-gutter: stable/);
+  const dialog = rule('.dialog');
+  assert.match(dialog, /max-height: calc\(100dvh - 32px\)/);
+  assert.match(dialog, /overflow-y: auto/);
+  assert.match(dialog, /scrollbar-gutter: stable/);
+  assert.match(dialog, /padding: 22px 18px/);
+  const autolist = rule('.menuauto-list');
+  assert.match(autolist, /overflow-y: auto/);
+  assert.match(autolist, /padding-inline-end: 1[2-6]px/);
+  assert.match(autolist, /scrollbar-gutter: stable/);
+  assert.match(index, /<div class="menuauto hidden" id="menuAuto"><\/div>\s*<div class="menurules">/, '#menuAuto sits outside .menurules');
 }
 
-function browserHarness() {
+// Contiguous piece of index.html between two marker lines (each must occur once).
+function between(from, to) {
+  const a = index.indexOf(from);
+  const b = index.indexOf(to, a);
+  assert(a >= 0 && b > a, 'slice ' + from.trim());
+  assert.equal(index.indexOf(from, a + 1), -1, 'marker is unique: ' + from.trim());
+  return index.slice(a, b);
+}
+
+// game: also load the real rules engine, the game loop (step, playsAsBot, autopilot helpers) and turn gating.
+function browserHarness({ game = false } = {}) {
   const sockets = [];
   const timers = new Map();
   const elements = new Map();
@@ -455,14 +486,22 @@ function browserHarness() {
       }
       return elements.get(id);
     },
-    net: null, G: null, MAX_PLAYERS: 6, SFX: { unlock() {} }, cfg: { netName: 'Alex', rules: {} },
-    T: { defaultPlayer: () => 'Player', noRoom: 'No room', roomFull: 'Full',
+    net: null, G: null, MAX_PLAYERS: 6, SFX: { unlock() {}, play() {} }, cfg: { netName: 'Alex', rules: {}, speed: 'normal' },
+    E: { viewFor: state => state }, wins: {}, match: {}, matchWinner: null, counted: null, SPEED: { normal: 850 },
+    sfxSinceLast() {}, showOver() {}, defaultName: () => 'Player',
+    T: { defaultPlayer: () => 'Player', noRoom: 'No room', roomFull: 'Full', botNames: ['Mochi', 'Pip'],
       closedTitle: 'Closed', closedText: 'The room closed', netFail: 'Failed', linkShow: url => url },
     showLobby() {}, renderLobby() {}, render() {}, step() {},
     clearTable() { page.G = null; },
     toSetup() { page.clearTable(); }
   };
   vm.createContext(page);
+  if (game) {
+    vm.runInContext(index.match(/<script id="engine">([\s\S]*?)<\/script>/)[1], page);
+    page.E = page.LastCard;
+    vm.runInContext(between('  // ---------- game state ----------', '  function fillHandoff()'), page);
+    vm.runInContext(between('  // ---------- human actions ----------', '  function legal()'), page);
+  }
   const netStart = index.indexOf('  var DEFAULT_RELAY');
   const netEnd = index.indexOf('  // ----- lobby -----', netStart);
   const shareStart = index.indexOf("  $('shareBtn').onclick");
@@ -477,7 +516,8 @@ function browserHarness() {
       job.fn();
     }
   }
-  return { page, sockets, advance };
+  if (game) vm.runInContext(between("  $('lobbyAddBot').onclick", "  Array.prototype.forEach.call($('lobbyAutoSeg')"), page);
+  return { page, sockets, timers, advance };
 }
 
 function browserTest() {
@@ -510,7 +550,7 @@ function browserTest() {
   assert.equal(fallbackInvite.searchParams.get('room'), 'ABCDE');
   assert.equal(fallbackInvite.searchParams.has('relay'), false, 'an invalid override must not be shared');
 
-  const hello = cid => ({ t: 'hello', v: 1, cid, name: 'Guest ' + cid });
+  const hello = cid => ({ t: 'hello', v: 2, cid, name: 'Guest ' + cid });
   for (const gid of [1, 2]) {
     sockets[1].receive({ op: 'join', gid });
     sockets[1].receive({ op: 'msg', gid, data: hello(gid) });
@@ -555,7 +595,7 @@ function browserTest() {
   assert.deepEqual(guest.sockets[0].messages.pop(), { op: 'join', code: 'ABCDE' });
   guest.sockets[0].receive({ op: 'joined', code: 'ABCDE', gid: 1 });
   assert.deepEqual(guest.sockets[0].messages.pop(), { op: 'msg',
-    data: { t: 'hello', v: 1, cid: 'stable-tab-id', name: 'Alex' } });
+    data: { t: 'hello', v: 2, cid: 'stable-tab-id', name: 'Alex' } });
   const lobby = { op: 'msg', data: { t: 'lobby', you: 1, seats: [] } };
   guest.sockets[0].receive(lobby);
   guest.advance(11000);
@@ -581,9 +621,419 @@ function browserTest() {
   console.log('OK: browser relay selection, invites, rehost reconciliation and guest reconnect');
 }
 
+// Bot autopilot: host-only authority, per-guest permission, discreet visibility, and turn timing.
+function autopilotTest() {
+  const host = browserHarness({ game: true });
+  const { page, sockets, timers, advance } = host;
+  page.location.searchParams.set('relay', 'wss://game.example:8443/last-card/ws');
+  page.hostRoom();
+  sockets[0].opened();
+  sockets[0].receive({ op: 'hosted', code: 'ABCDE', token: 'test-token' });
+  const ws = sockets[0];
+  const net = page.net;
+  const hello = cid => ({ t: 'hello', v: 2, cid: String(cid), name: 'Guest ' + cid });
+  for (const gid of [1, 2]) {
+    ws.receive({ op: 'join', gid });
+    ws.receive({ op: 'msg', gid, data: hello(gid) });
+  }
+  page.$('lobbyAddBot').onclick();
+  const plain = v => JSON.parse(JSON.stringify(v)); // values from the page's realm
+  assert.deepEqual(plain(net.seats.map(s => s.kind)), ['host', 'guest', 'guest', 'bot']);
+  const from = (gid, data) => ws.receive({ op: 'msg', gid, data });
+  const sent = gid => ws.messages.filter(m => m.op === 'msg' && m.gid === gid).map(m => m.data);
+  const last = (gid, t) => sent(gid).filter(m => m.t === t).pop();
+  const flags = () => plain(net.seats.map(s => [!!s.auto, !!s.canAuto]));
+  const seen = (gid, t) => {
+    const m = last(gid, t);
+    return t === 'lobby' ? m.seats.map(x => x.auto) : m.auto;
+  };
+  function guestView(payload) {
+    const g = browserHarness({ game: true });
+    g.page.startGuest('ABCDE');
+    g.page.net.conn = { open: true, send() {} };
+    g.page.net.joined = true;
+    g.page.guestData(JSON.parse(JSON.stringify(payload)));
+    return g.page;
+  }
+
+  // 1. Defaults: discreet, nobody on autopilot, only the host may use it.
+  assert.equal(net.showAuto, false);
+  assert.deepEqual(flags(), [[false, true], [false, false], [false, false], [false, false]]);
+  for (const gid of [1, 2]) {
+    const m = last(gid, 'lobby');
+    assert.equal(m.canAuto, false);
+    assert.equal(m.autoVisible, false);
+    m.seats.forEach(x => { assert.equal(x.auto, false); assert.equal('canAuto' in x, false, 'no other seat permissions'); });
+  }
+
+  // 2. Refused in the lobby: a guest without permission, and any bot seat.
+  let before = sent(1).length;
+  from(1, { t: 'auto', on: true });
+  assert.equal(net.seats[1].auto, false);
+  assert(sent(1).length > before, 'refusal resends the lobby');
+  page.hostSetAuto(3, true);
+  page.hostSetCanAuto(3, true);
+  page.hostSetCanAuto(0, false);
+  assert.deepEqual(flags(), [[false, true], [false, false], [false, false], [false, false]]);
+
+  // 3. Grant to guest 1 only; guest 1 switches itself on and off.
+  page.hostSetCanAuto(1, true);
+  assert.equal(last(1, 'lobby').canAuto, true);
+  assert.equal(last(2, 'lobby').canAuto, false);
+  from(1, { t: 'auto', on: true });
+  assert.equal(net.seats[1].auto, true);
+  from(1, { t: 'auto', on: false });
+  assert.equal(net.seats[1].auto, false);
+  from(1, { t: 'auto', on: true });
+
+  // 4a. Discreet lobby: each guest sees only its own autopilot.
+  page.hostSetAuto(0, true);
+  assert.deepEqual(seen(1, 'lobby'), [false, true, false, false]);
+  assert.deepEqual(seen(2, 'lobby'), [false, false, false, false]);
+  assert.equal(last(1, 'lobby').autoVisible, false);
+  let g1 = guestView(last(1, 'lobby'));
+  assert.deepEqual(plain(g1.net.auto), [false, true, false, false]);
+  assert.equal(g1.myAuto(), true);
+  assert.equal(g1.myCanAuto(), true);
+  let g2 = guestView(last(2, 'lobby'));
+  assert.equal(g2.myAuto(), false);
+  assert.equal(g2.myCanAuto(), false);
+  assert.equal(g2.seatAutoShown(0) || g2.seatAutoShown(1), false);
+  page.hostSetShowAuto(true);
+  assert.deepEqual(seen(1, 'lobby'), [true, true, false, false]);
+  assert.deepEqual(seen(2, 'lobby'), [true, true, false, false]);
+  assert.equal(last(1, 'lobby').autoVisible, true);
+  assert.equal(last(2, 'lobby').autoVisible, false, 'an unprivileged guest is not told the setting');
+  page.hostSetShowAuto(false);
+  assert.deepEqual(seen(2, 'lobby'), [false, false, false, false]);
+  page.hostSetAuto(0, false);
+  from(1, { t: 'auto', on: false });
+
+  // Deal a fixed round; the turn is set directly so each case starts on a known seat.
+  page.G = page.E.newGame(net.seats.map(s => ({ name: s.name, isBot: s.kind === 'bot' })), { seed: 7, rules: { opening: 'number' } });
+  net.started = true; net.round = 1; page.viewer = 0;
+  const G = page.G;
+  function turnTo(k) { G.current = k; G.phase = 'play'; G.drawnCardId = null; page.step(); }
+  const botTimer = () => page.timer != null && timers.has(page.timer);
+
+  // 5a. Autopilot on the seat whose turn it is starts a bot at once; its own moves are refused.
+  turnTo(1);
+  assert.equal(botTimer(), false, 'a person on turn has no bot timer');
+  from(1, { t: 'auto', on: true });
+  assert.equal(page.playsAsBot(1), true);
+  assert.equal(botTimer(), true, 'autopilot starts the bot');
+  const handBefore = G.players[1].hand.length, turnBefore = G.turn;
+  before = sent(1).length;
+  from(1, { t: 'move', mv: { type: 'draw' } });
+  assert.equal(G.players[1].hand.length, handBefore, 'a seat on autopilot cannot move by hand');
+  assert.equal(G.turn, turnBefore);
+  assert.equal(sent(1).slice(before).pop().t, 'state', 'refused move resends the table');
+  // 5b. Switching off before the bot plays cancels it and the person may move.
+  const pending = page.timer;
+  from(1, { t: 'auto', on: false });
+  assert.equal(timers.has(pending), false, 'bot timer cancelled');
+  assert.equal(botTimer(), false);
+  advance(3000);
+  assert.equal(G.current, 1);
+  assert.equal(G.turn, turnBefore, 'no bot move after cancelling');
+  from(1, { t: 'move', mv: { type: 'draw' } });
+  assert(G.players[1].hand.length > handBefore || G.turn > turnBefore, 'manual move accepted again');
+
+  // 5c. Changes for other seats, permissions and visibility leave a thinking bot alone.
+  turnTo(3);
+  const t3 = page.timer, at3 = timers.get(t3).at, botTurn = G.turn;
+  page.hostSetAuto(2, true);
+  page.hostSetAuto(2, false);
+  page.hostSetCanAuto(2, true);
+  page.hostSetCanAuto(2, false);
+  page.hostSetShowAuto(true);
+  page.hostSetShowAuto(false);
+  from(1, { t: 'auto', on: true });
+  from(1, { t: 'auto', on: false });
+  page.hostSetAuto(0, true);
+  page.hostSetAuto(0, false);
+  assert.equal(page.timer, t3, 'same bot timer');
+  assert.equal(timers.get(t3).at, at3, 'not rescheduled');
+  advance(at3 - 1 - page.Date.now());
+  assert.equal(G.turn, botTurn);
+  advance(1);
+  assert.notEqual(G.turn, botTurn, 'the bot played on schedule');
+
+  // 2/3. In-game refusals: no permission, host-forced autopilot, revoked permission.
+  turnTo(2);
+  from(2, { t: 'auto', on: true });
+  assert.equal(net.seats[2].auto, false);
+  page.hostSetAuto(2, true);
+  assert.equal(botTimer(), true);
+  from(2, { t: 'auto', on: false });
+  assert.equal(net.seats[2].auto, true, 'guest cannot turn off what the host turned on');
+  const st2 = last(2, 'state');
+  assert.equal(st2.canAuto, false);
+  assert.deepEqual(st2.auto, [false, false, true, false]);
+  g2 = guestView(st2);
+  assert.equal(g2.myAuto(), true);
+  assert.equal(g2.myCanAuto(), false);
+  assert.equal(g2.myTurn(), false, 'no manual turn while on autopilot');
+  const h2 = G.players[2].hand.length;
+  from(2, { t: 'move', mv: { type: 'draw' } });
+  assert.equal(G.players[2].hand.length, h2);
+  page.hostSetAuto(2, false);
+  page.hostSetCanAuto(3, true);
+  page.hostSetAuto(3, true);
+  assert.deepEqual(flags()[3], [false, false], 'bot seats have no autopilot flags');
+  page.hostSetCanAuto(1, false);
+  from(1, { t: 'auto', on: true });
+  assert.equal(net.seats[1].auto, false, 'revoked permission refuses the toggle');
+  assert.equal(last(1, 'state').canAuto, false);
+  page.hostSetCanAuto(1, true);
+  from(1, { t: 'auto', on: true });
+  assert.equal(net.seats[1].auto, true);
+
+  // 4b. Discreet vs public in game.
+  page.hostSetAuto(0, true);
+  page.hostSync();
+  assert.deepEqual(last(1, 'state').auto, [false, true, false, false]);
+  assert.deepEqual(last(2, 'state').auto, [false, false, false, false]);
+  assert.equal(last(2, 'state').canAuto, false);
+  assert.equal(last(2, 'state').autoVisible, false);
+  g2 = guestView(last(2, 'state'));
+  assert.equal([0, 1, 2, 3].some(i => g2.seatAutoShown(i)), false, 'discreet: guest 2 sees no autopilot');
+  page.hostSetShowAuto(true);
+  assert.deepEqual(last(1, 'state').auto, [true, true, false, false]);
+  assert.deepEqual(last(2, 'state').auto, [true, true, false, false]);
+  assert.equal(last(1, 'state').autoVisible, true);
+  g2 = guestView(last(2, 'state'));
+  assert.equal(g2.seatAutoShown(0) && g2.seatAutoShown(1), true);
+  page.hostSetShowAuto(false);
+  assert.deepEqual(last(2, 'state').auto, [false, false, false, false]);
+
+  // 6. Host self-autopilot plays the host's turn, and switching it off hands the turn back.
+  turnTo(0);
+  assert.equal(page.myAuto(), true);
+  assert.equal(page.myTurn(), false);
+  assert.equal(botTimer(), true);
+  page.hostSetAuto(0, false);
+  assert.equal(botTimer(), false);
+  assert.equal(page.myTurn(), true);
+  page.hostSetAuto(0, true);
+  const hostTurn = G.turn;
+  advance(1000);
+  assert.notEqual(G.turn, hostTurn, 'the bot played for the host');
+  page.hostSetAuto(0, false);
+
+  // 6. Reconnects keep the flags; an offline seat is a bot until it is back.
+  page.hostSetAuto(2, false);
+  ws.receive({ op: 'leave', gid: 1 });
+  ws.receive({ op: 'leave', gid: 2 });
+  assert.equal(net.seats[1].online, false);
+  assert.deepEqual(flags().slice(1, 3), [[true, true], [false, false]]);
+  assert.equal(page.playsAsBot(1), true);
+  assert.equal(page.playsAsBot(2), true, 'offline seat plays as a bot without autopilot');
+  turnTo(2);
+  assert.equal(botTimer(), true);
+  ws.receive({ op: 'join', gid: 5 });
+  ws.receive({ op: 'msg', gid: 5, data: hello(2) });
+  assert.equal(net.seats[2].online, true);
+  assert.equal(page.playsAsBot(2), false, 'back to manual on reconnect');
+  assert.equal(botTimer(), false, 'returning to the seat on turn cancels its bot');
+  ws.receive({ op: 'join', gid: 6 });
+  ws.receive({ op: 'msg', gid: 6, data: hello(1) });
+  assert.deepEqual(flags().slice(1, 3), [[true, true], [false, false]]);
+  assert.equal(page.playsAsBot(1), true, 'autopilot survives a reconnect');
+  assert.deepEqual(seen(6, 'state'), [false, true, false, false]);
+
+  // Next round and back to the lobby keep every flag.
+  page.hostSetShowAuto(true);
+  page.startGame('again');
+  assert.deepEqual(flags(), [[false, true], [true, true], [false, false], [false, false]]);
+  assert.equal(net.showAuto, true);
+  page.backToLobby();
+  assert.equal(net.started, false);
+  assert.deepEqual(flags(), [[false, true], [true, true], [false, false], [false, false]]);
+  assert.equal(net.showAuto, true);
+  assert.deepEqual(seen(5, 'lobby'), [false, true, false, false]);
+  assert.equal(last(6, 'lobby').canAuto, true);
+  console.log('OK: bot autopilot permissions, discreet visibility, timers, reconnects and rounds');
+}
+
+// A host room over the mock relay with guests (gid = their client id) and optionally one bot.
+function autopilotRoom(gids, withBot) {
+  const h = browserHarness({ game: true });
+  const { page, sockets } = h;
+  page.location.searchParams.set('relay', 'wss://game.example:8443/last-card/ws');
+  page.hostRoom();
+  sockets[0].opened();
+  sockets[0].receive({ op: 'hosted', code: 'ABCDE', token: 'test-token' });
+  const hello = cid => ({ t: 'hello', v: 2, cid: String(cid), name: 'Guest ' + cid });
+  const ws = () => sockets[sockets.length - 1];
+  const join = (gid, cid = gid) => { ws().receive({ op: 'join', gid }); ws().receive({ op: 'msg', gid, data: hello(cid) }); };
+  gids.forEach(gid => join(gid));
+  if (withBot) page.$('lobbyAddBot').onclick();
+  const net = page.net;
+  const from = (gid, data) => ws().receive({ op: 'msg', gid, data });
+  const sent = gid => sockets.flatMap(s => s.messages).filter(m => m.op === 'msg' && m.gid === gid).map(m => m.data);
+  const last = (gid, t) => sent(gid).filter(m => m.t === t).pop();
+  const meta = st => ({ round: st.round, turn: st.s.turn, logN: st.s.logN });
+  function deal(seed) {
+    page.G = page.E.newGame(net.seats.map(s => ({ name: s.name, isBot: s.kind === 'bot' })), { seed, rules: { opening: 'number' } });
+    net.started = true; net.round = 1; page.viewer = 0;
+    return page.G;
+  }
+  function turnTo(k) { const G = page.G; G.current = k; G.phase = 'play'; G.drawnCardId = null; page.step(); }
+  const botTimer = () => page.timer != null && h.timers.has(page.timer);
+  return Object.assign(h, { net, ws, join, from, sent, last, meta, deal, turnTo, botTimer });
+}
+function guestPage(payload) {
+  const g = browserHarness({ game: true });
+  g.page.startGuest('ABCDE');
+  const out = [];
+  g.page.net.conn = { open: true, send(m) { out.push(JSON.parse(JSON.stringify(m))); } };
+  g.page.net.joined = true;
+  g.page.guestData(JSON.parse(JSON.stringify(payload)));
+  g.page.out = out;
+  return g.page;
+}
+
+function autopilotRefinementTest() {
+  // Hidden autopilot is silent: uninvolved guests receive no frames at all.
+  {
+    const r = autopilotRoom([1, 2], true);
+    const { page, net, from, sent, last } = r;
+    const quiet = (what, fn) => { const n = sent(2).length; fn(); assert.equal(sent(2).length, n, what + ' sends nothing to an observer'); };
+    quiet('lobby canAuto', () => page.hostSetCanAuto(1, true));
+    quiet('lobby guest self-auto', () => { from(1, { t: 'auto', on: true }); from(1, { t: 'auto', on: false }); });
+    quiet('lobby host auto on a guest', () => { page.hostSetAuto(1, true); page.hostSetAuto(1, false); });
+    quiet('lobby host self-auto', () => { page.hostSetAuto(0, true); page.hostSetAuto(0, false); });
+    assert.equal(last(1, 'lobby').canAuto, true, 'the seat concerned is told');
+    r.deal(11);
+    r.turnTo(1);
+    quiet('guest self-auto on its own turn', () => {
+      from(1, { t: 'auto', on: true });
+      assert.equal(r.botTimer(), true);
+      from(1, { t: 'auto', on: false });
+      assert.equal(r.botTimer(), false);
+    });
+    assert.deepEqual(last(1, 'state').auto, [false, false, false, false]);
+    quiet('host self-auto', () => { page.hostSetAuto(0, true); page.hostSetAuto(0, false); });
+    quiet('host auto on a guest', () => { page.hostSetAuto(1, true); page.hostSetAuto(1, false); });
+    quiet('in-game canAuto', () => { page.hostSetCanAuto(1, false); page.hostSetCanAuto(1, true); });
+    // Public: the same changes do reach everyone.
+    page.hostSetAuto(1, true);
+    let n = sent(2).length;
+    page.hostSetShowAuto(true);
+    assert(sent(2).length > n);
+    const pub = last(2, 'state');
+    assert.deepEqual(pub.auto, [false, true, false, false]);
+    n = sent(2).length;
+    page.hostSetAuto(0, true);
+    assert(sent(2).length > n, 'public autopilot changes are broadcast');
+    page.hostSetShowAuto(false);
+    const hid = last(2, 'state');
+    assert.deepEqual(hid.auto, [false, false, false, false]);
+    // The same guest page forgets other seats' autopilot when it goes back to hidden.
+    const g2 = guestPage(pub);
+    assert.equal(g2.seatAutoShown(1), true);
+    g2.guestData(JSON.parse(JSON.stringify(hid)));
+    assert.deepEqual(JSON.parse(JSON.stringify(g2.net.auto)), [false, false, false, false]);
+    assert.equal([0, 1, 2, 3].some(i => g2.seatAutoShown(i)), false, 'public -> hidden clears other seats');
+    // Autopilot taking over drops a half-made choice: on a guest page and on the host.
+    const g1 = guestPage(last(1, 'state'));
+    page.hostSetAuto(1, false);
+    const off = last(1, 'state');
+    const g1b = guestPage(off);
+    g1b.called = true; g1b.pendingWild = { card: {} }; g1b.$('picker').classList.remove('hidden');
+    g1b.guestData(JSON.parse(JSON.stringify(Object.assign({}, off, { auto: [false, true, false, false] }))));
+    assert.equal(g1b.called, false);
+    assert.equal(g1b.pendingWild, null);
+    assert.equal(g1b.$('picker').classList.contains('hidden'), true);
+    assert.equal(g1.myAuto(), true);
+    page.hostSetAuto(0, false);
+    page.called = true; page.pendingWild = { card: {} }; page.$('picker').classList.remove('hidden');
+    page.hostSetAuto(0, true);
+    assert.equal(page.called, false);
+    assert.equal(page.pendingWild, null);
+    assert.equal(page.$('picker').classList.contains('hidden'), true);
+    page.called = true; page.pendingWild = { card: {} }; page.$('picker').classList.remove('hidden');
+    page.autoTookOver();
+    assert.equal(page.called, false);
+    assert.equal(page.pendingWild, null);
+    assert.equal(page.$('picker').classList.contains('hidden'), true);
+  }
+
+  // A thinking bot keeps its timer while its seat drops, comes back, or the host's relay reconnects.
+  {
+    const r = autopilotRoom([1, 2], false);
+    const { page, net, timers, advance, sent, last } = r;
+    page.SPEED.normal = 5000;
+    page.hostSetAuto(1, true);
+    const G = r.deal(5);
+    r.turnTo(1);
+    const t = page.timer, at = timers.get(t).at, turn = G.turn;
+    const same = what => { assert.equal(page.timer, t, what + ': same bot timer'); assert.equal(timers.get(t) && timers.get(t).at, at, what + ': not rescheduled'); };
+    r.ws().receive({ op: 'leave', gid: 1 });
+    same('autopilot seat disconnects');
+    assert.equal(last(2, 'state').online[1], false, 'others still hear the seat went offline');
+    r.join(7, 1);
+    same('autopilot seat reconnects');
+    assert.equal(net.seats[1].online, true);
+    assert.equal(last(2, 'state').online[1], true);
+    r.ws().closed();
+    advance(1000);
+    r.ws().opened();
+    r.ws().receive({ op: 'rehosted', code: 'ABCDE', guests: [2, 7] });
+    same('host relay rehost');
+    const n = sent(2).length;
+    advance(at - 1 - page.Date.now());
+    assert.equal(G.turn, turn);
+    advance(1);
+    assert.notEqual(G.turn, turn, 'the bot played on its original schedule');
+    assert(sent(2).length > n);
+  }
+
+  // A move sent before autopilot played is dropped, even when the turn comes back to the same seat.
+  {
+    const r = autopilotRoom([1], false);
+    const { page, net, advance, from, last } = r;
+    const G = r.deal(3);
+    const c = G.activeColor, other = page.E.COLORS.find(x => x !== c), topValue = page.E.top(G).value;
+    const v = [0, 1, 2, 3].filter(x => x !== topValue);
+    G.players[1].hand = [{ id: 900, color: c, kind: 'skip' }, { id: 901, color: other, kind: 'num', value: v[0] },
+      { id: 902, color: other, kind: 'num', value: v[1] }];
+    r.turnTo(1);
+    const stale = r.meta(last(1, 'state'));
+    // The guest page stamps its moves with the table it saw.
+    const g = guestPage(last(1, 'state'));
+    g.remote({ type: 'draw' });
+    assert.deepEqual(g.out.pop(), { t: 'move', mv: { type: 'draw' }, round: stale.round, turn: stale.turn, logN: stale.logN });
+    page.hostSetAuto(1, true);
+    advance(page.SPEED.normal);
+    assert(G.log.some(e => e.k === 'played' && e.p === 1 && e.card.kind === 'skip'), 'the bot played the Skip');
+    assert.equal(G.current, 1, 'two players: Skip hands the turn straight back');
+    assert(G.turn > stale.turn);
+    page.hostSetAuto(1, false);
+    assert.equal(r.botTimer(), false);
+    const hand = G.players[1].hand.length, turn = G.turn;
+    from(1, Object.assign({ t: 'move', mv: { type: 'draw' } }, stale));
+    assert.equal(G.players[1].hand.length, hand, 'stale move refused');
+    assert.equal(G.turn, turn);
+    assert.equal(last(1, 'state').s.turn, turn, 'refusal resends the current table');
+    const fresh = r.meta(last(1, 'state'));
+    for (const bad of [{ round: fresh.round - 1 }, { turn: fresh.turn - 1 }, { logN: fresh.logN - 1 }]) {
+      from(1, Object.assign({ t: 'move', mv: { type: 'draw' } }, fresh, bad));
+      assert.equal(G.players[1].hand.length, hand, 'mismatched ' + Object.keys(bad)[0] + ' refused');
+    }
+    from(1, Object.assign({ t: 'move', mv: { type: 'draw' } }, fresh));
+    assert(G.players[1].hand.length > hand || G.turn > turn, 'a move on the current table is accepted');
+    assert.equal(net.seats[1].auto, false);
+  }
+  console.log('OK: silent hidden autopilot, bot timers across reconnects and rehost, stale move epochs');
+}
+
 (async () => {
   compileScripts();
   browserTest();
+  autopilotTest();
+  autopilotRefinementTest();
   await relayTest();
   await keepaliveTest();
   await tlsTest();

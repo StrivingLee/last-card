@@ -36,6 +36,16 @@ The game runs on the host's device, so **the host should keep the page open and 
 
 If a guest loses their connection, the game carries on: the host shows them as *Offline* and a bot plays their turns until they're back. A guest who reloads the page rejoins their own seat. New players can't join a round that has already started.
 
+### Bot autopilot
+
+A bot can play for any person at the table, not only for someone who dropped out.
+
+- **Host controls.** In the lobby, and under **Menu** during a game, the host can switch **Bot play** on or off for any person, including themselves. The host also has a **Bot play** button next to **Menu**.
+- **Per-player permission.** Guests can't switch on bot play for themselves until the host taps **Can self-auto** on their row. A guest with that permission gets their own **Bot play** button. The host can take the permission away at any time. A guest the host put on autopilot without **Can self-auto** permission sees a locked **Bot play** indicator and can't turn it off.
+- **Hidden or public.** By default bot play is **Hidden**: only the host and the player concerned know a bot is playing for them, and everyone else sees an ordinary turn. If the host switches to **Public**, everyone sees an *Auto* tag on that seat. The host's page enforces this, so in hidden mode other guests never receive anyone else's autopilot status or permission.
+
+These settings carry over to the next round, through reconnects and back to the lobby. A seat on autopilot can't send moves of its own. Switching autopilot off on your turn hands the turn back to you at once.
+
 Online play needs access to the relay on TCP port 8443. If your network blocks that connection, try another network, such as mobile data.
 
 ### How it works
