@@ -1029,11 +1029,162 @@ function autopilotRefinementTest() {
   console.log('OK: silent hidden autopilot, bot timers across reconnects and rehost, stale move epochs');
 }
 
+// Games on this device: the setup screen separates online from local play, and a person can hand
+// their turns to a bot (solo vs bots, or any person in pass-and-play).
+function localAutopilotTest() {
+  const setup = index.slice(index.indexOf('<section id="setup">'), index.indexOf('</section>', index.indexOf('<section id="setup">')));
+  for (const s of ['class="mode-sep"', 'data-i18n="localSection"', 'data-i18n="localPlayers"', 'data-i18n="dealLocal"', 'data-i18n="dealLocalHint"'])
+    assert(setup.includes(s), '#setup has ' + s);
+  assert.match(setup, /<div id="rulesHome"><\/div>[\s\S]*id="rulesPanel"[\s\S]*class="mode-sep"[\s\S]*id="plist"/, 'rules sit above the local section');
+  assert.match(setup, /<button class="btn local big" id="start" data-i18n="dealLocal"><\/button>\s*<p class="hint"[^>]*data-i18n="dealLocalHint">/);
+  assert.match(index, /\n\s*#onlinePanel \{[^}]*border-color: rgba\(240, 179, 90, \.4\)[^}]*background: rgba\(240, 179, 90, \.06\)/);
+  assert.match(index, /\n\s*\.mode-sep::before, \.mode-sep::after \{[^}]*content: ""/);
+  assert.match(index, /\n\s*\.btn\.local \{[^}]*background: var\(--ink\)/);
+  for (const k of ['localSection', 'localPlayers', 'dealLocal', 'dealLocalHint'])
+    assert.equal(index.match(new RegExp('\\b' + k + ": '", 'g')).length, 3, k + ' in en, fr and zh');
+
+  function table(players) {
+    const h = browserHarness({ game: true });
+    const { page } = h;
+    vm.runInContext(between('  function clearTable()', '  function toSetup()'), page);
+    page.fillHandoff = () => {}; // handoff text only; the overlay's visibility is what's checked
+    page.cfg.players = players;
+    page.cfg.rules = { opening: 'number' };
+    h.turnTo = k => { const G = page.G; G.current = k; G.phase = 'play'; G.drawnCardId = null; G.pending = null; page.step(); };
+    h.botTimer = () => page.timer != null && h.timers.has(page.timer);
+    h.hidden = id => page.$(id).classList.contains('hidden');
+    return h;
+  }
+  const plain = v => JSON.parse(JSON.stringify(v));
+
+  // Solo against bots.
+  {
+    const h = table([{ name: 'Me', isBot: false }, { name: 'Pip', isBot: true }, { name: 'Mochi', isBot: true }]);
+    const { page, timers, advance } = h;
+    page.startGame('new');
+    assert.equal(page.viewer, 0);
+    assert.equal(page.myCanAuto(), true);
+    assert.equal(page.myAuto(), false);
+    h.turnTo(0);
+    assert.equal(page.myTurn(), true);
+    assert.equal(h.botTimer(), false);
+    // On: a bot takes the turn and drops a half-made choice.
+    page.called = true; page.pendingWild = { card: {} }; page.$('picker').classList.remove('hidden');
+    page.localSetAuto(0, true);
+    assert.equal(page.myAuto(), true);
+    assert.equal(page.playsAsBot(0), true);
+    assert.equal(page.seatAutoShown(0), true);
+    assert.equal(page.myTurn(), false);
+    assert.equal(h.botTimer(), true, 'a bot move is scheduled');
+    assert.equal(page.called, false);
+    assert.equal(page.pendingWild, null);
+    assert.equal(h.hidden('picker'), true);
+    assert.equal(page.viewer, 0, 'solo: the hand stays on screen');
+    // Off before the bot moves: the turn comes straight back.
+    const turn = page.G.turn;
+    page.localSetAuto(0, false);
+    assert.equal(h.botTimer(), false, 'bot timer cancelled');
+    assert.equal(page.myTurn(), true);
+    advance(5000);
+    assert.equal(page.G.turn, turn, 'nothing played for the person');
+    // Toggling while a real bot thinks keeps that bot's timer.
+    h.turnTo(1);
+    const t = page.timer, at = timers.get(t).at;
+    page.localSetAuto(0, true);
+    page.localSetAuto(0, false);
+    assert.equal(page.timer, t);
+    assert.equal(timers.get(t).at, at);
+    // Bot seats can't be switched.
+    page.localSetAuto(1, true);
+    assert.equal(!!page.localAuto[1], false);
+    assert.equal(page.seatAutoShown(1), false);
+    // Autopilot actually plays the person's turn.
+    page.localSetAuto(0, true);
+    h.turnTo(0);
+    const t0 = page.G.turn, log0 = page.G.logN;
+    advance(1000);
+    assert(page.G.logN > log0, 'the bot acted for the person');
+    advance(1000);
+    assert(page.G.turn !== t0 || page.G.phase === 'over', 'the bot completed the person\'s turn');
+    // Kept for the next round, cleared by a new game or going back to setup.
+    page.startGame('again');
+    assert.equal(page.localAuto[0], true, 'play again keeps autopilot');
+    page.startGame('new');
+    assert.deepEqual(plain(page.localAuto), []);
+    page.localSetAuto(0, true);
+    page.clearTable();
+    assert.deepEqual(plain(page.localAuto), []);
+    assert.equal(page.localSeat(), null);
+    assert.equal(page.myCanAuto(), false);
+  }
+
+  // Pass and play.
+  {
+    const h = table([{ name: 'Ann', isBot: false }, { name: 'Bob', isBot: false }, { name: 'Pip', isBot: true }]);
+    const { page, advance } = h;
+    page.startGame('new');
+    assert.equal(page.multiHuman(), true);
+    assert.equal(page.viewer, null);
+    assert.equal(page.myCanAuto(), false, 'no one to switch while hands are hidden');
+    // Ann drew cards that ended her turn and is looking at them: Bob's turn waits on 'End turn'.
+    page.G.current = 0; page.G.phase = 'play'; page.G.pending = null;
+    page.viewer = 0;
+    page.G.current = 1;
+    page.hold = { who: 0, ids: [] };
+    page.step();
+    assert.equal(page.myCanAuto(), true);
+    page.localSetAuto(0, true);
+    assert.equal(page.hold, null, 'hold cleared');
+    assert.equal(page.viewer, null, 'hand hidden');
+    assert.equal(h.hidden('handoff'), false, 'the table moves on to Bob');
+    assert.equal(page.playsAsBot(0), true);
+    assert.equal(page.seatAutoShown(0), true);
+    // Ann's turn: a bot plays it, and her handoff screen doesn't stay up.
+    page.$('handoff').classList.add('hidden');
+    h.turnTo(0);
+    assert.equal(h.botTimer(), true);
+    assert.equal(h.hidden('handoff'), true);
+    const t0 = page.G.turn, log0 = page.G.logN;
+    advance(1000);
+    assert(page.G.logN > log0, 'the bot acted for Ann');
+    advance(1000);
+    assert(page.G.turn !== t0 || page.G.phase === 'over', 'the bot completed Ann\'s turn');
+    // Bob's handoff is showing when he goes on autopilot from the menu: the overlay goes away.
+    h.turnTo(1);
+    assert.equal(h.hidden('handoff'), false);
+    page.localSetAuto(1, true);
+    assert.equal(h.hidden('handoff'), true);
+    assert.equal(h.botTimer(), true);
+    // Switching off while the menu has the game paused starts nothing until it resumes.
+    page.paused = true; page.clearTimeout(page.timer);
+    page.localSetAuto(1, false);
+    assert.equal(h.botTimer(), false, 'no timer while paused');
+    assert.equal(page.localAuto[1], false);
+    page.paused = false;
+    page.step();
+    assert.equal(h.botTimer(), false);
+    assert.equal(h.hidden('handoff'), false, 'Bob is asked to take his turn');
+  }
+
+  // Watching bots: nothing to switch.
+  {
+    const h = table([{ name: 'Ann', isBot: false }, { name: 'Pip', isBot: true }]);
+    const { page } = h;
+    page.startGame('watch');
+    assert.equal(page.spectate, true);
+    assert.equal(page.myCanAuto(), false);
+    page.localSetAuto(0, true);
+    assert.deepEqual(plain(page.localAuto), []);
+  }
+  console.log('OK: setup separates online and local play; local bot autopilot (solo, pass-and-play, watch)');
+}
+
 (async () => {
   compileScripts();
   browserTest();
   autopilotTest();
   autopilotRefinementTest();
+  localAutopilotTest();
   await relayTest();
   await keepaliveTest();
   await tlsTest();

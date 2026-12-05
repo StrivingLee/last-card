@@ -42,6 +42,7 @@
   .btn { border: 1px solid var(--line); background: rgba(255,255,255,.06); border-radius: 10px; padding: 10px 14px; }
   .btn.primary { background: var(--accent); color: #2a1c05; border-color: transparent; font-weight: 700; }
   .btn.big { width: 100%; padding: 15px; font-size: 17px; }
+  .btn.local { background: var(--ink); color: var(--bg); border-color: transparent; font-weight: 700; }
   .btn:disabled { opacity: .4; cursor: default; }
   .opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; }
   .opt small { display: block; color: var(--muted); }
@@ -67,6 +68,9 @@
   .card.spect { cursor: default; }
 
   /* ---------- online ---------- */
+  #onlinePanel { border-color: rgba(240, 179, 90, .4); background: rgba(240, 179, 90, .06); }
+  .mode-sep { display: flex; align-items: center; gap: 10px; margin: 18px 0 12px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .8px; }
+  .mode-sep::before, .mode-sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   #lobby { max-width: 460px; margin: 0 auto; padding: 24px 16px 40px; }
   .roomcode { font: 800 40px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; text-align: center;
     color: var(--accent); margin: 4px 0 12px; user-select: all; }
@@ -233,8 +237,9 @@
     </details>
   </div>
 
+  <div class="mode-sep"><span data-i18n="localSection"></span></div>
   <div class="panel">
-    <h2 data-i18n="players"></h2>
+    <h2 data-i18n="localPlayers"></h2>
     <div id="plist"></div>
     <div class="row-btns">
       <button class="btn" id="addHuman" data-i18n="addPerson"></button>
@@ -255,7 +260,8 @@
     </div>
   </div>
 
-  <button class="btn primary big" id="start" data-i18n="deal"></button>
+  <button class="btn local big" id="start" data-i18n="dealLocal"></button>
+  <p class="hint" style="text-align:center;margin:6px 0 12px" data-i18n="dealLocalHint"></p>
   <button class="btn big" id="watchBtn" style="margin-top:10px" data-i18n="watchBots"></button>
   <p class="hint" style="text-align:center" data-i18n="watchHint"></p>
 
@@ -1090,6 +1096,8 @@
     codePlaceholder: 'CODE',
     joinBtn: 'Join',
     hostBtn: 'Host a room',
+    localSection: 'Play on this device', localPlayers: 'Players on this device', dealLocal: 'Deal on this device',
+    dealLocalHint: 'Offline solo or pass-and-play — to invite friends online, use “Host a room” above.',
     netConnecting: 'Connecting…',
     netLoadFail: 'Couldn’t load online play. Check your internet connection.',
     netFail: 'Couldn’t reach the matchmaking service. Try again in a moment.',
@@ -1272,6 +1280,8 @@
     codePlaceholder: 'CODE',
     joinBtn: 'Rejoindre',
     hostBtn: 'Héberger une salle',
+    localSection: 'Jouer sur cet appareil', localPlayers: 'Joueurs sur cet appareil', dealLocal: 'Distribuer sur cet appareil',
+    dealLocalHint: 'Solo hors ligne ou passe-et-joue — pour inviter des amis en ligne, utilisez « Héberger une salle » ci-dessus.',
     netConnecting: 'Connexion…',
     netLoadFail: 'Impossible de charger le jeu en ligne. Vérifiez votre connexion internet.',
     netFail: 'Service de mise en relation injoignable. Réessayez dans un instant.',
@@ -1454,6 +1464,8 @@
     codePlaceholder: '房间码',
     joinBtn: '加入',
     hostBtn: '创建房间',
+    localSection: '本机离线对局', localPlayers: '本机玩家', dealLocal: '开始本机对局',
+    dealLocalHint: '仅在本机单人或传手机游玩，不会创建联机房间；与好友联机请点上方“创建房间”。',
     netConnecting: '正在连接…',
     netLoadFail: '无法加载在线功能，请检查网络连接。',
     netFail: '无法连接配对服务，请稍后再试。',
@@ -1814,25 +1826,58 @@
   var handViewer = null; // whose hand the scroll position belongs to
   var net = null;        // online play: {role: 'host' | 'guest', ...}; null for games on this device
   var mySeat = null;     // online: the seat this device plays
+  var localAuto = [];    // games on this device: per-seat bot autopilot for people
 
   function humanIdx() { return G.players.map(function (p, i) { return p.isBot ? -1 : i; }).filter(function (i) { return i >= 0; }); }
   // Pass-and-play: several people share this device. Online, every device has exactly one person.
   function multiHuman() { return !net && humanIdx().length > 1; }
   function isGuest() { return !!net && net.role === 'guest'; }
   function isHost() { return !!net && net.role === 'host'; }
-  // Online host: a person who dropped out, or whose seat has bot autopilot on, is played by a bot.
+  // Games on this device: the person whose seat the autopilot button controls — the one whose hand is
+  // on screen, or the only person at a table of bots. null while pass-and-play hands are hidden.
+  function localSeat() {
+    if (net || !G || spectate) return null;
+    if (viewer !== null && G.players[viewer] && !G.players[viewer].isBot) return viewer;
+    var hs = humanIdx();
+    return hs.length === 1 ? hs[0] : null;
+  }
+  // Whether a bot plays seat i: bot seats, people on autopilot, and (online host) people who dropped out.
   function playsAsBot(i) {
-    return G.players[i].isBot || (isHost() && net.started && !!net.seats[i] && (!net.seats[i].online || !!net.seats[i].auto));
+    if (!G || !G.players[i]) return false;
+    if (G.players[i].isBot) return true;
+    if (net) return isHost() && net.started && !!net.seats[i] && (!net.seats[i].online || !!net.seats[i].auto);
+    return !!localAuto[i];
   }
-  // Online: is a bot playing this device's seat? A guest learns it from the host.
+  // Is a bot playing this device's seat? Online a guest learns it from the host.
   function myAuto() {
-    return !!(net && mySeat != null && (isHost() ? (net.seats[mySeat] && net.seats[mySeat].auto) : (net.auto && net.auto[mySeat])));
+    if (!net) { var ls = localSeat(); return ls !== null && !!localAuto[ls]; }
+    return !!(mySeat != null && (isHost() ? (net.seats[mySeat] && net.seats[mySeat].auto) : (net.auto && net.auto[mySeat])));
   }
-  function myCanAuto() { return isHost() || (isGuest() && !!net.myCanAuto); }
+  function myCanAuto() {
+    if (!net) return localSeat() !== null;
+    return isHost() || (isGuest() && !!net.myCanAuto);
+  }
   // Whether this device may show seat i as on autopilot (a guest only gets what the host lets it see).
   function seatAutoShown(i) {
-    return !!(net && (!G || !G.players[i] || !G.players[i].isBot) &&
+    if (!net) return !!(G && G.players[i] && !G.players[i].isBot && localAuto[i]);
+    return !!((!G || !G.players[i] || !G.players[i].isBot) &&
       (isHost() ? (net.seats[i] && net.seats[i].auto) : (net.auto && net.auto[i])));
+  }
+  // Games on this device: switch bot autopilot for person i. A bot thinking on another seat keeps its timer.
+  function localSetAuto(i, on) {
+    if (net || !G || spectate || !G.players[i] || G.players[i].isBot || !!localAuto[i] === !!on) return;
+    var wasBot = playsAsBot(G.current);
+    var hadHold = !!(hold && hold.who === i);
+    localAuto[i] = !!on;
+    if (localAuto[i]) {
+      if (viewer === i) autoTookOver();
+      if (hadHold) hold = null;
+      if (multiHuman() && viewer === i) viewer = null;
+      if (G.current === i) $('handoff').classList.add('hidden');
+    }
+    if (!paused && G.phase !== 'over' && (hadHold || wasBot !== playsAsBot(G.current))) step();
+    else render();
+    if (typeof renderMenuAuto === 'function' && !$('menu').classList.contains('hidden')) renderMenuAuto();
   }
   // Autopilot took over this seat: drop any half-made choice.
   function autoTookOver() {
@@ -1842,7 +1887,7 @@
 
   /** mode: 'new' (from setup: fresh scores), 'watch' (all bots, from setup), or 'again' (keep scores). */
   function startGame(mode) {
-    if (mode === 'new' || mode === 'watch') { match = {}; wins = {}; matchWinner = null; spectate = mode === 'watch'; }
+    if (mode === 'new' || mode === 'watch') { match = {}; wins = {}; matchWinner = null; spectate = mode === 'watch'; localAuto = []; }
     if (matchWinner) { match = {}; matchWinner = null; }
     SFX.unlock();
     var names = {};
@@ -2047,7 +2092,7 @@
     toSetup();
   }
   function clearTable() {
-    clearTimeout(timer); G = null; hold = null; pendingWild = null; spectate = false;
+    clearTimeout(timer); G = null; hold = null; pendingWild = null; spectate = false; localAuto = [];
     ['handoff', 'picker', 'over', 'menu', 'netNotice'].forEach(function (id) { $(id).classList.add('hidden'); });
   }
   function toSetup() {
@@ -2171,6 +2216,7 @@
       status = held.length === 1 ? T.stHeld(cardName(held[0])) : T.endTurn;
     }
     else if (net && G.current === mySeat && myAuto()) status = (isHost() ? !net.showAuto : !net.autoVisible) ? T.stMyAutoHidden : T.stMyAuto;
+    else if (!net && !multiHuman() && G.current === localSeat() && myAuto()) status = T.stMyAuto;
     else if (seatAutoShown(G.current)) status = T.stAutoPlay(pl.name);
     else if (pl.isBot) status = T.stThinking(pl.name);
     else if (!mine) status = T.stWaiting(pl.name);
@@ -2225,18 +2271,19 @@
     $('passBtn').dataset.mode = mode || '';
   }
 
-  // Online: the bot-play toggle next to Menu. Shown to anyone allowed to use it, and, as a locked
-  // indicator, to a guest the host has put on autopilot.
+  // The bot-play toggle next to Menu. Shown to anyone allowed to use it, and, as a locked indicator,
+  // to an online guest the host has put on autopilot. On this device it controls the person on screen.
   function renderAutoBtn() {
-    var b = $('autoBtn'), can = !!net && myCanAuto(), on = !!net && myAuto();
-    b.classList.toggle('hidden', !net || (!can && !on));
+    var b = $('autoBtn'), can = myCanAuto(), on = myAuto();
+    b.classList.toggle('hidden', !can && !on);
     b.classList.toggle('on', on);
     b.disabled = !can;
     b.textContent = !can ? T.autoBtnLocked : on ? T.autoBtnOn : T.autoBtn;
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   $('autoBtn').onclick = function () {
-    if (!net || mySeat == null || !myCanAuto()) return;
+    if (!net) { var ls = localSeat(); if (ls !== null) localSetAuto(ls, !myAuto()); return; }
+    if (mySeat == null || !myCanAuto()) return;
     var on = !myAuto();
     if (isHost()) hostSetAuto(mySeat, on);
     else if (net.conn && net.conn.open) netSend(net.conn, { t: 'auto', on: on });
@@ -2261,11 +2308,30 @@
   var menuAutoKey = null;
   function renderMenuAuto(force) {
     var box = $('menuAuto');
-    var key = !net ? '' : JSON.stringify([lang, net.role, mySeat, myCanAuto(), myAuto(), isHost() ? !!net.showAuto : !!net.autoVisible,
+    var key = !net ? JSON.stringify([lang, spectate, G ? G.players.map(function (p, i) { return p.isBot ? null : [p.name, !!localAuto[i]]; }) : null])
+      : JSON.stringify([lang, net.role, mySeat, myCanAuto(), myAuto(), isHost() ? !!net.showAuto : !!net.autoVisible,
       isHost() ? net.seats.map(function (s) { return [s.name, s.kind, !!s.auto, !!s.canAuto]; }) : null]);
     if (!force && key === menuAutoKey) return;
     menuAutoKey = key;
     box.innerHTML = '';
+    if (!net) {
+      // On this device: a bot-play switch for each person at the table.
+      var local = !!G && !spectate && humanIdx().length > 0;
+      box.classList.toggle('hidden', !local);
+      if (!local) return;
+      var lh = document.createElement('h4'); lh.textContent = T.autoSection; box.appendChild(lh);
+      var ll = document.createElement('div'); ll.className = 'menuauto-list';
+      G.players.forEach(function (p, i) {
+        if (p.isBot) return;
+        var row = document.createElement('div'); row.className = 'menuauto-row';
+        var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+        row.appendChild(nm);
+        row.appendChild(toggleBtn(T.autoBtn, !!localAuto[i], function () { localSetAuto(i, !localAuto[i]); }));
+        ll.appendChild(row);
+      });
+      box.appendChild(ll);
+      return;
+    }
     var show = isHost() || (isGuest() && (myCanAuto() || myAuto()));
     box.classList.toggle('hidden', !show);
     if (!show) return;

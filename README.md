@@ -20,8 +20,11 @@ If you can't play, draw a card. When you're down to one card, tap **Last card!**
 
 ## Ways to play
 
-- **Against bots.** Add bots on the setup screen and deal.
+The setup screen has two entry points: **Host a room** (in the highlighted *Play online* panel) starts an online room, and **Deal on this device** (under *Play on this device*) starts an offline game on this device only.
+
+- **Against bots.** Add bots under *Players on this device* and tap **Deal on this device**.
 - **Pass and play.** Several people share one device. The game hides each hand until the next player taps to reveal theirs.
+- **Bot autopilot on this device.** In a solo game against bots, tap **Bot play** next to **Menu** to hand your turns to a bot and tap it again to take them back. In pass and play, **Bot play** appears once a player reveals their hand, and **Menu** (when no pass-the-device screen is open) lists every person with a **Bot play** switch so anyone can turn autopilot on or off. Autopilot carries over to the next round and is cleared when you go back to setup.
 - **Watch bots play.** Every seat is a bot, hands are face up, and rounds deal themselves.
 - **Online.** Everyone plays on their own device, from anywhere. See below.
 
